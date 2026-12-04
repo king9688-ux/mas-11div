@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="발주확인">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" media="print" onload="this.media='all'">
 <style>
 /* 깔끔한 업무용 앱: 옅은 회색 바탕 + 흰 카드, 상태색은 초록(확인)·주황(이의)·빨강(미확인) 세 가지만 */
 :root{color-scheme:light dark;
@@ -239,7 +239,9 @@ const timeTxt=t=>{if(!t)return'';const d=new Date(t);return (d.getMonth()+1)+'/'
 const numv=s=>{s=String(s??'').replace(/[,\s]/g,'');return s===''||s==='-'?0:Number(s)||0};
 
 async function rpc(fn,args){
-  const r=await fetch(API+fn,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json'},body:JSON.stringify(args||{})});
+  let r;
+  try{r=await fetch(API+fn,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json'},body:JSON.stringify(args||{}),signal:AbortSignal.timeout?AbortSignal.timeout(20000):undefined})}
+  catch(e){const x=new Error('서버에 연결하지 못했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.');x.net=true;throw x}
   const j=await r.json().catch(()=>null);
   if(!r.ok)throw new Error(j?.message||('서버 오류 '+r.status));
   if(j&&j.error)throw new Error(j.error);
@@ -467,11 +469,18 @@ if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWor
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;if(S.role==='vendor'&&!$('vend').hidden)$('vRefresh').click();if(S.role==='admin'&&!$('adm').hidden)$('aRefresh').click()});
 
 // ---------- 시작 ----------
-(async()=>{
-  if(S.role==='vendor'&&S.vendor&&S.pin){try{await vendorLoad(S.vendor,S.pin);startVendor();return}catch(e){}}
-  if(S.role==='admin'&&S.pin){try{await adminLoad(S.pin);startAdmin();return}catch(e){}}
-  show('login');setLg(location.hash==='#admin'?'admin':null);loadNames();
-})();
+async function boot(){
+  $('boot').hidden=false;$('boot').innerHTML='불러오는 중…';
+  try{
+    if(S.role==='vendor'&&S.vendor&&S.pin){try{await vendorLoad(S.vendor,S.pin);startVendor();return}catch(e){if(e.net)throw e}}
+    if(S.role==='admin'&&S.pin){try{await adminLoad(S.pin);startAdmin();return}catch(e){if(e.net)throw e}}
+    show('login');setLg(location.hash==='#admin'?'admin':null);loadNames();
+  }catch(e){
+    $('boot').innerHTML='<b>서버에 연결하지 못했습니다.</b><br><span class="small">와이파이·데이터 연결을 확인한 뒤 다시 눌러 주세요. 회사·부대 인터넷에서는 막혀 있을 수 있습니다.</span><div class="act" style="max-width:260px;margin:14px auto 0"><button class="pri" id="bootRetry">다시 시도</button></div>';
+    $('bootRetry').onclick=boot;
+  }
+}
+boot();
 }
 </script>
 </body></html>
