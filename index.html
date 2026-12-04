@@ -2,157 +2,214 @@
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>11사단 발주확인</title>
-<meta name="theme-color" content="#111111">
+<meta name="theme-color" content="#ffffff">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="발주확인">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,800&family=Noto+Sans+KR:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f1f1f1);--mut:light-dark(#666,#9a9a9a);--line:light-dark(#ddd,#2c2c2c);--soft:light-dark(#f4f4f2,#181818);--red:#e4002b;--ok:light-dark(#0a7a3d,#3ccf7e);--warn:light-dark(#b45a00,#ffad4d)}
+/* 깔끔한 업무용 앱: 옅은 회색 바탕 + 흰 카드, 상태색은 초록(확인)·주황(이의)·빨강(미확인) 세 가지만 */
+:root{color-scheme:light dark;
+ --bg:light-dark(#f3f5f8,#0f1115);--card:light-dark(#fff,#181b21);--ink:light-dark(#191f28,#eef1f5);--sub:light-dark(#4e5968,#b0b8c1);--mut:light-dark(#8b95a1,#7e8792);
+ --line:light-dark(#e5e8eb,#2a2f37);--soft:light-dark(#f7f8fa,#1f232a);
+ --ok:#12a150;--ok-bg:light-dark(#e8f7ee,#13291d);--warn:#f08c00;--warn-bg:light-dark(#fff4e2,#2e2311);--red:#e5484d;--red-bg:light-dark(#fdeced,#2c1719);
+ --vend:#12a150;--adm:#3461e8;--adm-bg:light-dark(#eef2fe,#18203a);--pri:var(--ink);
+ --r:16px;--sh:0 1px 2px rgba(16,24,40,.04),0 2px 8px rgba(16,24,40,.06)}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-.band{padding:clamp(16px,3vw,36px) max(4vw,14px)}.wrap{max-width:1100px;margin:0 auto}
-.num{font-family:Archivo,"Noto Sans KR",sans-serif;font-stretch:112%;font-weight:800;font-variant-numeric:tabular-nums}
-button,select,input,textarea{font:inherit;font-size:16px;color:inherit}
-button{min-height:46px;padding:0 16px;border:2px solid var(--ink);background:var(--bg);font-weight:600;cursor:pointer;border-radius:0}
-button:disabled{opacity:.45}
-button.pri{background:var(--ink);color:var(--bg)}button.ok{background:var(--ok);border-color:var(--ok);color:#fff}button.red{border-color:var(--red);color:var(--red)}
-button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--red);outline-offset:2px}
-select,input,textarea{min-height:46px;padding:8px 10px;border:1.5px solid var(--mut);background:var(--bg);border-radius:0;width:100%}
-label{display:block;font-weight:600;margin:10px 0}label>select,label>input,label>textarea{margin-top:4px;font-weight:400}
-.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{font-size:13px;color:var(--mut);font-weight:600}td.r,th.r{text-align:right;white-space:nowrap}
-.small{font-size:13px;color:var(--mut)}.msg{padding:8px 0;font-weight:600;min-height:1.5em}.err{color:var(--red)}
-h1{font-size:clamp(26px,6vw,42px);line-height:1.08;margin:0 0 6px;font-weight:800}
-h2{font-size:21px;margin:24px 0 8px}
-header{border-top:8px solid var(--red)}
-.top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
-.top button{min-height:38px;padding:0 10px;font-size:14px}
-.tabs{display:flex;margin:14px 0}.tabs button{flex:1;margin-right:-2px}.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.orders{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x mandatory}
-.oc{flex:none;scroll-snap-align:start;width:200px;text-align:left;padding:12px;border:2px solid var(--line);min-height:auto;font-weight:400}
-.oc[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 -5px 0 var(--red)}
-.oc b{display:block;font-size:15px}.oc .num{font-size:26px;line-height:1.1}
-.tag{display:inline-block;font-size:12px;padding:1px 6px;border:1px solid var(--mut);margin-right:4px}
-.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:middle}
-.bar{height:6px;background:var(--line);margin-top:6px}.bar i{display:block;height:100%;background:var(--ok)}
-.box{border-top:4px solid var(--ink);padding-top:14px;margin-top:14px}
-.stamp{display:inline-block;border:3px solid currentColor;padding:3px 12px;font-weight:800;transform:rotate(-4deg);font-size:18px;white-space:nowrap}
-.st-ok{color:var(--ok)}.st-issue{color:var(--warn)}.st-none{color:var(--red)}
-.extra{border-left:6px solid var(--red);background:var(--soft);padding:10px 14px;margin:12px 0;font-weight:600}
-.act{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}.act button{flex:1 1 170px}
-.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
-.kpi{border-top:3px solid var(--ink);padding-top:6px}.kpi .num{font-size:clamp(30px,7vw,46px);line-height:1}
-.vlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px}
-.vi{border:2px solid #f3b6c2;background:light-dark(#fff1f3,#2a1418);padding:10px 12px;display:grid;gap:2px;transition:background .3s}
-.vi.ok{border-color:var(--ok);background:var(--ok);color:#fff}.vi.ok .small,.vi.ok span{color:#fff}
-.vi.issue{border-color:var(--warn);background:var(--warn);color:#fff}.vi.issue .small,.vi.issue span{color:#fff}
-.vi.ok .t span:last-child::before{content:"✔ "}.vi.issue .t span:last-child::before{content:"! "}
-tr.r-ok td{background:light-dark(#e3f5ea,#12301f)}tr.r-issue td{background:light-dark(#fff0dc,#33240f)}tr.r-none td{background:transparent}
-.oc.ok{background:var(--ok);border-color:var(--ok);color:#fff}.oc.ok .small,.oc.ok .tag{color:#fff;border-color:#fff}
-.oc.issue{background:var(--warn);border-color:var(--warn);color:#fff}.oc.issue .small,.oc.issue .tag{color:#fff;border-color:#fff}
-.box.done{background:light-dark(#e3f5ea,#12301f);border-top-color:var(--ok);padding:14px 12px}.box.iss{background:light-dark(#fff0dc,#33240f);border-top-color:var(--warn);padding:14px 12px}
-.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin:6px 0}.legend i{display:inline-block;width:14px;height:14px;vertical-align:-2px;margin-right:4px}
-.vi .t{display:flex;justify-content:space-between;gap:8px;font-weight:600}
-.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin:10px 0}.row>*{flex:1 1 150px}
-details{border-top:4px solid var(--ink);margin-top:26px;padding-top:6px}summary{font-weight:800;font-size:19px;cursor:pointer;min-height:46px;display:flex;align-items:center}
-.empty{padding:26px 0;color:var(--mut)}
-.install{background:var(--soft);padding:12px 14px;margin-top:16px;font-size:14px}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.55 Pretendard,"Pretendard Variable",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;letter-spacing:-.01em;overflow-x:clip;padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.wrap{max-width:1040px;margin:0 auto;padding:0 16px}
+.num{font-variant-numeric:tabular-nums;font-weight:700;letter-spacing:-.02em}
+button,select,input,textarea{font:inherit;color:inherit;letter-spacing:inherit}
+button{min-height:46px;padding:0 16px;border:1px solid var(--line);background:var(--card);border-radius:12px;font-weight:600;cursor:pointer;transition:background .15s,border-color .15s,transform .05s}
+button:hover{border-color:var(--mut)}button:active{transform:scale(.985)}button:disabled{opacity:.4;cursor:default}
+button.pri{background:var(--pri);border-color:var(--pri);color:var(--card)}
+button.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+button.red{color:var(--red);border-color:light-dark(#f5c2c4,#5a2a2d);background:var(--card)}
+button.ghost{border-color:transparent;background:transparent;color:var(--sub)}
+button.sm{min-height:36px;padding:0 12px;font-size:14px;border-radius:10px}
+:focus-visible{outline:3px solid light-dark(#9db4ff,#5b7cff);outline-offset:2px}
+select,input,textarea{min-height:46px;padding:10px 12px;border:1px solid var(--line);background:var(--card);border-radius:12px;width:100%;font-size:16px}
+select:focus,input:focus,textarea:focus{border-color:var(--adm);outline:none;box-shadow:0 0 0 3px var(--adm-bg)}
+label{display:block;font-weight:600;font-size:14px;color:var(--sub);margin:12px 0}label>select,label>input,label>textarea{margin-top:6px;color:var(--ink);font-weight:400}
+.small{font-size:13px;color:var(--mut)}.msg{padding:6px 0 0;font-weight:600;font-size:14px;min-height:1.4em}.err{color:var(--red)}
+h1{font-size:18px;line-height:1.2;margin:0;font-weight:800}
+h2{font-size:17px;margin:0 0 12px;font-weight:700}
+h3{font-size:20px;margin:2px 0 0;font-weight:800;line-height:1.3}
 [hidden]{display:none!important}
-:root{--vend:#0a7a3d;--adm:#1d3b8a}
-.role{display:grid;gap:4px;width:100%;text-align:left;padding:18px 16px;margin-bottom:12px;min-height:auto;border-width:3px;border-left-width:12px;font-weight:400}
-.role b{font-size:21px}.role span{font-size:14px;color:var(--mut)}
-.rv{border-color:var(--vend)}.ra{border-color:var(--adm)}
-.rolehead{color:#fff;padding:10px 14px;font-weight:800;font-size:18px;margin:4px 0 6px}
-.modebar{color:#fff;font-weight:800;padding:8px max(4vw,14px);font-size:15px;display:flex;justify-content:space-between;gap:10px;align-items:center}
-.modebar.v{background:var(--vend)}.modebar.a{background:var(--adm)}
-.drop{border:2.5px dashed var(--adm);padding:22px 14px;text-align:center;background:var(--soft);cursor:pointer;display:block;font-weight:600}
-.drop.on{background:light-dark(#e6ecfb,#1a2340)}
-.drop input{display:none}
-.stack td.r{text-align:start}
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:18px;margin-top:12px}
+.scroll{overflow-x:auto}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:14.5px}
+th,td{padding:11px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{font-size:12.5px;color:var(--mut);font-weight:600;background:var(--soft);border-bottom:0}
+th:first-child{border-radius:10px 0 0 10px}th:last-child{border-radius:0 10px 10px 0}
+td.r,th.r{text-align:right;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+tr.r-ok td{background:var(--ok-bg)}tr.r-issue td{background:var(--warn-bg)}
+tr.r-ok td:first-child{box-shadow:inset 3px 0 0 var(--ok)}tr.r-issue td:first-child{box-shadow:inset 3px 0 0 var(--warn)}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:700;padding:5px 11px;border-radius:999px;white-space:nowrap}
+.pill.ok{background:var(--ok);color:#fff}.pill.issue{background:var(--warn);color:#fff}.pill.none{background:var(--red-bg);color:var(--red)}
+.pill.big{font-size:15px;padding:8px 14px}
+.act{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.act button{flex:1 1 160px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin:10px 0}.row>*{flex:1 1 150px}
+.empty{padding:28px 4px;color:var(--mut);text-align:center}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
-@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;text-align:start!important}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mut);font-size:13px}.stack td:empty{display:none}}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding:12px 12px;border-bottom:1px solid var(--line)}.stack tr:last-child{border-bottom:0}.stack td{display:flow-root;border:0;padding:2px 0;padding-inline-start:6.5em;text-align:start!important;background:none!important;box-shadow:none!important}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;color:var(--mut);font-size:12.5px}.stack td:empty{display:none}.stack tr.r-ok{background:var(--ok-bg);box-shadow:inset 3px 0 0 var(--ok)}.stack tr.r-issue{background:var(--warn-bg);box-shadow:inset 3px 0 0 var(--warn)}.stack td:first-child{font-weight:600}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
 
-<header class="band"><div class="wrap">
-<div class="top"><div><h1>11사단 발주확인</h1><div class="small">중앙조달 · 다수공급자계약(단기성)</div></div>
-<div><button id="btnOut" hidden>로그아웃</button></div></div>
+<style>
+.appbar{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:saturate(1.6) blur(10px);-webkit-backdrop-filter:saturate(1.6) blur(10px);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
+.appbar .wrap{display:flex;align-items:center;gap:10px;min-height:60px}
+.logo{width:34px;height:34px;border-radius:10px;background:#e4002b;color:#fff;display:grid;place-items:center;font-weight:800;font-size:13px;flex:none}
+.brand{flex:1}.brand .small{margin-top:1px;font-size:12px}
+.modebar{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;padding:6px 10px;border-radius:999px}
+.modebar::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.modebar.v{background:var(--ok-bg);color:var(--ok)}.modebar.a{background:var(--adm-bg);color:var(--adm)}
+@media(max-width:480px){.brand .small{display:none}}
+</style>
+<header class="appbar"><div class="wrap">
+<div class="logo">11</div>
+<div class="brand"><h1>발주확인</h1><div class="small">11사단 · 다수공급자계약</div></div>
+<span class="modebar" id="modebar" hidden><span id="who"></span></span>
+<button class="ghost sm" id="btnOut" hidden>로그아웃</button>
 </div></header>
-<div class="modebar" id="modebar" hidden><span id="who"></span></div>
 
-<!-- 로그인 -->
-<section class="band" id="login" hidden style="padding-top:0"><div class="wrap" style="max-width:520px">
+<style>
+.login{max-width:460px;margin:0 auto;padding:28px 16px 8px}
+.hero{text-align:center;margin:10px 0 22px}.hero h2{font-size:24px;margin:0 0 6px;font-weight:800}.hero p{margin:0;color:var(--sub)}
+.role{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:18px;margin-bottom:10px;min-height:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--card);box-shadow:var(--sh);font-weight:400}
+.role:hover{border-color:currentColor}
+.role .ic{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;flex:none}
+.role .ic svg{width:24px;height:24px}
+.role b{display:block;font-size:17px;color:var(--ink)}.role span.d{display:block;font-size:13.5px;color:var(--sub);margin-top:2px}
+.role .go{margin-left:auto;color:var(--mut);font-size:20px}
+.rv{color:var(--vend)}.rv .ic{background:var(--ok-bg)}.ra{color:var(--adm)}.ra .ic{background:var(--adm-bg)}
+.rolehead{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;margin:0 0 4px}
+.rolehead i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.install{margin-top:18px;padding:14px 16px;border-radius:var(--r);background:var(--soft);font-size:13.5px;color:var(--sub);border:1px dashed var(--line)}
+.install b{color:var(--ink)}
+</style>
+<section id="login" hidden><div class="login">
 <div id="roleBox">
-<div class="small" style="margin:6px 0 10px">누구로 들어가시나요?</div>
-<button class="role rv" id="lgV"><b>납품업체</b><span>우리 업체 납품 품목을 보고 수량을 확인합니다</span></button>
-<button class="role ra" id="lgA"><b>군지대대 (관리자)</b><span>납품지시서 엑셀을 올리고 업체별 확인 현황을 봅니다</span></button>
+<div class="hero"><h2>납품 수량 확인</h2><p>누구로 들어가시나요?</p></div>
+<button class="role rv" id="lgV"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7z"/><circle cx="7" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/></svg></span><span><b>납품업체</b><span class="d">우리 업체 품목을 보고 수량을 확인합니다</span></span><span class="go">›</span></button>
+<button class="role ra" id="lgA"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span><span><b>군지대대 (관리자)</b><span class="d">납품지시서를 올리고 확인 현황을 봅니다</span></span><span class="go">›</span></button>
 </div>
-<div id="lgForm" hidden>
+<div id="lgForm" class="card" hidden style="padding:22px">
 <div class="rolehead" id="lgHead"></div>
 <div id="lgVendor">
 <label>업체명<select id="lvName"><option value="">불러오는 중…</option></select></label>
 <label id="lvPinL">비밀번호<input id="lvPin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="숫자 4자리 이상"></label>
-<label id="lvPin2L" hidden>비밀번호 한 번 더<input id="lvPin2" type="password" inputmode="numeric" autocomplete="new-password"></label>
+<label id="lvPin2L" hidden>비밀번호 확인<input id="lvPin2" type="password" inputmode="numeric" autocomplete="new-password" placeholder="한 번 더 입력"></label>
 <div id="lvHint" class="small"></div>
 </div>
 <div id="lgAdmin" hidden><label>관리자 비밀번호<input id="laPin" type="password" inputmode="numeric" autocomplete="current-password"></label></div>
-<div class="act"><button id="lgBack" style="flex:0 1 110px">← 뒤로</button><button class="pri" id="lgGo">들어가기</button></div>
+<div class="act"><button id="lgBack" style="flex:0 1 96px">뒤로</button><button class="pri" id="lgGo">들어가기</button></div>
 <div id="lgMsg" class="msg err"></div>
 </div>
 <div class="install" id="installBox">
-<b>휴대폰에 앱으로 설치하기</b><br>
-<span id="instAndroid">안드로이드(삼성 인터넷·크롬): 아래 버튼을 누르거나, 브라우저 메뉴(⋮)에서 ‘홈 화면에 추가’ 또는 ‘앱 설치’를 누르세요.</span><br>
-<span>아이폰(사파리): 아래쪽 공유 버튼(네모에 위 화살표) → ‘홈 화면에 추가’.</span>
-<div class="act"><button id="btnInstall" hidden>홈 화면에 설치</button></div>
+<b>휴대폰에 앱으로 설치</b><br>
+안드로이드: 브라우저 메뉴(⋮) → ‘홈 화면에 추가’ 또는 ‘앱 설치’<br>
+아이폰(사파리): 공유 버튼 → ‘홈 화면에 추가’
+<div class="act" style="margin-top:10px"><button id="btnInstall" class="sm" hidden>홈 화면에 설치</button></div>
 </div>
 </div></section>
 
+<style>
+.page{padding-top:16px;padding-bottom:8px}
+.bar1{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 10px}
+.bar1 .small{font-size:13.5px;color:var(--sub)}
+.orders{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 10px;margin:0 -2px;scroll-snap-type:x mandatory;scrollbar-width:none}
+.orders::-webkit-scrollbar{display:none}
+.oc{flex:none;scroll-snap-align:start;width:210px;text-align:left;padding:14px;border:1.5px solid transparent;border-radius:var(--r);background:var(--card);box-shadow:var(--sh);min-height:auto;font-weight:400;display:grid;gap:3px}
+.oc[aria-pressed=true]{border-color:var(--ink)}
+.oc b{font-size:15px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.oc .meta{display:flex;gap:6px;align-items:center;font-size:12.5px;color:var(--mut)}
+.oc .cnt{display:flex;align-items:baseline;gap:4px;margin-top:4px}.oc .cnt .num{font-size:22px}
+.tag{font-size:11.5px;font-weight:700;padding:2px 7px;border-radius:6px;background:var(--soft);color:var(--sub)}
+.bar{height:6px;border-radius:6px;background:var(--line);overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--ok);border-radius:6px}
+.oc.ok{background:var(--ok);color:#fff}.oc.ok .meta,.oc.ok .small{color:#e3f7ea}.oc.ok .tag{background:rgba(255,255,255,.2);color:#fff}.oc.ok .bar{background:rgba(255,255,255,.3)}.oc.ok .bar i{background:#fff}
+.oc.issue{background:var(--warn);color:#fff}.oc.issue .meta{color:#fff4e2}.oc.issue .tag{background:rgba(255,255,255,.2);color:#fff}
+.oc.ok[aria-pressed=true],.oc.issue[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 2px var(--card) inset,var(--sh)}
+.ohead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.ohead .small{font-size:13px}
+.extra{display:flex;align-items:center;gap:10px;justify-content:space-between;background:var(--red-bg);color:light-dark(#a1262b,#ffb4b6);border-radius:12px;padding:12px 14px;margin:12px 0;font-weight:600;font-size:14.5px}
+.card.done{box-shadow:0 0 0 2px var(--ok) inset,var(--sh)}.card.iss{box-shadow:0 0 0 2px var(--warn) inset,var(--sh)}
+.donebar{display:flex;align-items:center;gap:8px;background:var(--ok-bg);color:var(--ok);font-weight:700;border-radius:12px;padding:10px 14px;margin-top:12px;font-size:14.5px}
+.donebar.iss{background:var(--warn-bg);color:var(--warn)}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.kpi{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:14px 16px}
+.kpi .num{font-size:clamp(26px,6vw,34px);line-height:1.1}.kpi .small{font-size:13px;color:var(--sub);font-weight:600}
+.kpi.k-ok .num{color:var(--ok)}.kpi.k-is .num{color:var(--warn)}.kpi.k-no .num{color:var(--red)}
+.vlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,160px),1fr));gap:8px}
+.vi{border-radius:12px;padding:12px 14px;display:grid;gap:2px;background:var(--soft);border:1px solid var(--line);transition:background .25s}
+.vi .t{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700}
+.vi .s{font-size:12.5px;font-weight:700;color:var(--red)}
+.vi.ok{background:var(--ok);border-color:var(--ok);color:#fff}.vi.ok .small,.vi.ok .s,.vi.ok .memo{color:#fff}
+.vi.issue{background:var(--warn);border-color:var(--warn);color:#fff}.vi.issue .small,.vi.issue .s,.vi.issue .memo{color:#fff}
+.vi .memo{font-size:13.5px;margin-top:2px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--mut);margin:0 0 8px}.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
+.sec-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}.sec-h h2{margin:0}
+details.card{padding:0}details.card>summary{list-style:none;padding:16px 18px;font-weight:700;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;min-height:56px}
+details.card>summary::-webkit-details-marker{display:none}
+details.card>summary::after{content:"";width:9px;height:9px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg);transition:transform .2s;margin-right:4px}
+details.card[open]>summary::after{transform:rotate(-135deg)}
+details.card>.in{padding:0 18px 18px}
+details#newBox>summary{color:var(--adm)}
+.step{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;margin:18px 0 8px}
+.step i{font-style:normal;width:22px;height:22px;border-radius:50%;background:var(--adm);color:#fff;display:grid;place-items:center;font-size:12.5px}
+.drop{border:1.5px dashed light-dark(#a9bcf5,#3a4d8f);border-radius:var(--r);padding:26px 14px;text-align:center;background:var(--adm-bg);cursor:pointer;display:block;font-weight:600;color:var(--adm);margin:0}
+.drop.on{border-style:solid}.drop input{display:none}.drop .small{font-weight:400}
+.foot{text-align:center;padding:24px 16px 32px}
+</style>
 <!-- 업체 화면 -->
-<section class="band" id="vend" hidden style="padding-top:0"><div class="wrap">
-<div class="row" style="margin-top:0"><div class="small" id="vInfo"></div><button id="vRefresh" style="flex:0 0 auto">새로고침</button></div>
+<section id="vend" hidden><div class="wrap page">
+<div class="bar1"><div class="small" id="vInfo"></div><button class="sm" id="vRefresh">새로고침</button></div>
 <div class="orders" id="vOrders"></div>
-<div class="box" id="vBody"></div>
+<div class="card" id="vBody"></div>
 </div></section>
 
 <!-- 관리자 화면 -->
-<section class="band" id="adm" hidden style="padding-top:0"><div class="wrap">
-<div class="row" style="margin-top:0"><div class="small" id="aInfo"></div><button id="aRefresh" style="flex:0 0 auto">새로고침</button></div>
+<section id="adm" hidden><div class="wrap page">
+<div class="bar1"><div class="small" id="aInfo"></div><button class="sm" id="aRefresh">새로고침</button></div>
 <div class="orders" id="aOrders"></div>
 <div id="aBody"></div>
 
-<details id="newBox"><summary>＋ 새 발주 등록</summary>
+<details class="card" id="newBox" style="margin-top:20px"><summary>＋ 새 발주 등록</summary><div class="in">
+<div class="step"><i>1</i>납품지시서 엑셀 파일 올리기</div>
+<label class="drop" id="nDrop"><input type="file" id="nFile" accept=".xlsx,.xls,.xlsm,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel">
+<span id="nDropTxt">엑셀 파일 선택<br><span class="small">PC에서는 끌어다 놓아도 됩니다 · .xlsx / .xls</span></span></label>
+<div class="small" style="margin-top:8px">다수공급자 행만 자동으로 골라내고(부대조달·부대계약 제외), 종류와 날짜도 파일에서 읽습니다.</div>
+<div class="step"><i>2</i>내용 확인</div>
 <div class="row">
-<label>종류<select id="nKind"><option value="daily">일일 납품지시서</option><option value="monthly">월 납품분 정산(1차·2차)</option></select></label>
-<label>날짜<input type="date" id="nDate"></label>
-<label>확인 마감<input id="nDue" placeholder="예: 오늘 17:00까지"></label>
+<label style="margin:0">종류<select id="nKind"><option value="daily">일일 납품지시서</option><option value="monthly">월 납품분 정산(1차·2차)</option></select></label>
+<label style="margin:0">날짜<input type="date" id="nDate"></label>
+<label style="margin:0">확인 마감<input id="nDue" placeholder="예: 오늘 17:00까지"></label>
 </div>
 <label>제목<input id="nTitle" placeholder="비워두면 자동으로 만듭니다"></label>
-<h2>① 납품지시서 엑셀 파일 올리기</h2>
-<label class="drop" id="nDrop"><input type="file" id="nFile" accept=".xlsx,.xls,.xlsm,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel">
-<span id="nDropTxt">여기를 눌러 엑셀 파일 선택<br><span class="small">(PC에서는 파일을 끌어다 놓아도 됩니다 · .xlsx / .xls)</span></span></label>
-<div class="small" style="margin-top:6px">‘계약유형’이 다수공급자인 행만 자동으로 골라냅니다(부대조달·부대계약 제외). 일일 납품지시서인지 월 정산(1차·2차)인지, 날짜도 파일에서 자동으로 읽습니다.</div>
-<h2>② 빠진 품목만 직접 추가 (필요할 때)</h2>
-<div class="row"><input id="mName" placeholder="품목명"><input id="mVendor" placeholder="납품업체" list="vendorList"><input id="mA" placeholder="수량(계) / 합계" inputmode="numeric"><input id="mB" placeholder="포장수량 / 1차" inputmode="numeric"><input id="mC" placeholder="출납번호 / 2차"><button id="mAdd">추가</button></div>
-<datalist id="vendorList"></datalist>
 <div id="nMsg" class="msg"></div>
 <div class="scroll" id="nPrev"></div>
-<div class="act"><button class="pri" id="nSave">발주 저장하고 업체에 공개</button><button id="nClear">비우기</button></div>
-</details>
+<details style="margin-top:10px"><summary class="small" style="cursor:pointer;padding:6px 0">빠진 품목 직접 추가</summary>
+<div class="row"><input id="mName" placeholder="품목명"><input id="mVendor" placeholder="납품업체" list="vendorList"><input id="mA" placeholder="수량(계) / 합계" inputmode="numeric"><input id="mB" placeholder="포장수량 / 1차" inputmode="numeric"><input id="mC" placeholder="출납번호 / 2차"><button id="mAdd">추가</button></div>
+<datalist id="vendorList"></datalist></details>
+<div class="act"><button id="nClear" style="flex:0 1 110px">비우기</button><button class="pri" id="nSave">저장하고 업체에 공개</button></div>
+</div></details>
 
-<details><summary>업체 비밀번호 관리</summary>
-<div class="small">업체가 처음 들어올 때 스스로 비밀번호를 정합니다. 잊어버렸거나 10회 틀려 잠기면 여기서 초기화하세요. 초기화하면 업체가 다음 접속 때 새로 정합니다.</div>
+<details class="card"><summary>업체 비밀번호 관리</summary><div class="in">
+<div class="small" style="margin-bottom:10px">업체는 처음 들어올 때 스스로 비밀번호를 정합니다. 잊어버렸거나 10회 틀려 잠기면 초기화하세요.</div>
 <div id="vendPins"></div>
-</details>
+</div></details>
 
-<details><summary>관리자 비밀번호 바꾸기</summary>
-<label>새 비밀번호(6자리 이상)<input id="newPin" type="password" inputmode="numeric" autocomplete="new-password"></label>
-<div class="act"><button id="chPin">바꾸기</button></div><div id="pinMsg" class="msg"></div>
-</details>
+<details class="card"><summary>관리자 비밀번호 바꾸기</summary><div class="in">
+<label style="margin-top:0">새 비밀번호(6자리 이상)<input id="newPin" type="password" inputmode="numeric" autocomplete="new-password"></label>
+<div class="act"><button class="pri" id="chPin">바꾸기</button></div><div id="pinMsg" class="msg"></div>
+</div></details>
 </div></section>
 
-<footer class="band small"><div class="wrap">문의: 군지대대 담당자 · 데이터는 암호화된 서버에 저장되며 업체는 자기 품목만 볼 수 있습니다.</div></footer>
+<footer class="foot small">11사단 중앙조달 다수공급자계약 발주확인 · 업체는 자기 품목만 볼 수 있습니다</footer>
 
 <script>
 {
@@ -182,13 +239,13 @@ function itemTable(o,items,showVendor,stf){
   const m=o.kind==='monthly';
   return `<div class="scroll"><table class="stack"><thead><tr><th>품목</th>${showVendor?'<th>납품업체</th>':''}${m?'<th class="r">납품수량 계(포장)</th><th class="r">1차</th><th class="r">2차</th>':'<th class="r">수량(계)</th><th class="r">포장수량</th><th>출납번호</th>'}</tr></thead><tbody>${(items||[]).map(i=>`<tr class="${stf?'r-'+stf(i.vendor):''}"><td>${esc(i.name)}</td>${showVendor?`<td>${esc(i.vendor)}</td>`:''}${m?`<td class="r num">${fmt(i.pkg)}</td><td class="r">${fmt(i.q1)}</td><td class="r">${fmt(i.q2)}</td>`:`<td class="r">${fmt(i.qty)} ${esc(i.unit||'')}</td><td class="r num">${fmt(i.pkg)}</td><td>${esc(i.code||'')}</td>`}</tr>`).join('')}</tbody></table></div>`;
 }
-const stamp=c=>!c?'<span class="stamp st-none">미확인</span>':c.status==='ok'?'<span class="stamp st-ok">확인완료</span>':'<span class="stamp st-issue">이의있음</span>';
+const stamp=c=>!c?'<span class="pill none big">미확인</span>':c.status==='ok'?'<span class="pill ok big">✔ 확인완료</span>':'<span class="pill issue big">! 이의있음</span>';
 
 // ---------- 로그인 ----------
 let lgMode=null;
 function setLg(m){lgMode=m;$('roleBox').hidden=!!m;$('lgForm').hidden=!m;$('lgMsg').textContent='';if(!m)return;
-  const h=$('lgHead');h.textContent=m==='vendor'?'납품업체 로그인':'군지대대(관리자) 로그인';h.style.background=m==='vendor'?'var(--vend)':'var(--adm)';
-  $('lgVendor').hidden=m!=='vendor';$('lgAdmin').hidden=m!=='admin';$('lgGo').style.background=h.style.background;$('lgGo').style.borderColor=h.style.background;
+  const h=$('lgHead'),col=m==='vendor'?'var(--vend)':'var(--adm)';h.innerHTML=`<i style="background:${col}"></i>${m==='vendor'?'납품업체 로그인':'군지대대(관리자) 로그인'}`;h.style.background=col;
+  $('lgVendor').hidden=m!=='vendor';$('lgAdmin').hidden=m!=='admin';h.style.background='';$('lgGo').style.background=col;$('lgGo').style.borderColor=col;
   setTimeout(()=>(m==='vendor'?$('lvName'):$('laPin')).focus(),50)}
 $('lgV').onclick=()=>setLg('vendor');$('lgA').onclick=()=>setLg('admin');$('lgBack').onclick=()=>setLg(null);
 addEventListener('keydown',e=>{if(e.key==='Enter'&&!$('login').hidden&&!$('lgForm').hidden)$('lgGo').click()});
@@ -222,18 +279,18 @@ function startVendor(){show('vend');$('who').textContent='납품업체 · '+S.ve
 function renderVendor(){
   const todo=S.orders.filter(o=>!o.confirm).length;
   $('vInfo').textContent=S.orders.length?`발주 ${S.orders.length}건 · 확인할 것 ${todo}건`:'';
-  $('vOrders').innerHTML=S.orders.map(o=>{const c=o.confirm;const col=!c?'var(--red)':c.status==='ok'?'var(--ok)':'var(--warn)';
-    return `<button class="oc ${c?c.status:''}" data-id="${esc(o.id)}" aria-pressed="${o.id===S.sel}"><span class="tag">${o.kind==='monthly'?'월 정산':'일일'}</span><span class="small">${esc(o.date)}</span><b>${esc(o.title)}</b><span class="small"><span class="dot" style="background:${col}"></span>${!c?'미확인':c.status==='ok'?'확인완료':'이의있음'} · 품목 ${(o.items||[]).length}개</span></button>`}).join('');
+  $('vOrders').innerHTML=S.orders.map(o=>{const c=o.confirm;
+    return `<button class="oc ${c?c.status:''}" data-id="${esc(o.id)}" aria-pressed="${o.id===S.sel}"><span class="meta"><span class="tag">${o.kind==='monthly'?'월 정산':'일일'}</span>${esc(o.date)}</span><b>${esc(o.title)}</b><span class="meta" style="margin-top:4px">${!c?'<span class="pill none" style="padding:3px 9px;font-size:12px">미확인</span>':c.status==='ok'?'✔ 확인완료':'! 이의있음'} · 품목 ${(o.items||[]).length}개</span></button>`}).join('');
   const o=S.orders.find(x=>x.id===S.sel),b=$('vBody');
   if(!o){b.innerHTML='<div class="empty">아직 귀사에 해당하는 발주가 없습니다.</div>';return}
   const c=o.confirm;
-  b.className='box'+(c?(c.status==='ok'?' done':' iss'):'');
-  b.innerHTML=`<div class="top"><div><div class="small">${esc(o.date)}${o.due?' · 마감 '+esc(o.due):''}</div><h2 style="margin:2px 0 6px">${esc(o.title)}</h2></div><div>${stamp(c)}</div></div>
-  ${(o.extras||[]).map(e=>`<div class="extra">추가 요청: ${esc(e.text)}</div>`).join('')}
-  ${itemTable(o,o.items,false)}
-  ${c?`<div class="small" style="margin-top:8px">${timeTxt(c.at)} 기록됨${c.memo?' · 메모: '+esc(c.memo):''}</div>`:''}
-  <label>이의 내용 또는 메모(선택)<textarea id="vMemo" rows="2" placeholder="수량이 다르면 품목과 맞는 수량을 적어주세요">${esc(c?.memo&&c.memo!=='사전 확인분'?c.memo:'')}</textarea></label>
-  <div class="act"><button class="ok" id="vOk">수량 일치 · 확인했습니다</button><button class="red" id="vIssue">이의 있음</button></div><div id="vMsg" class="msg"></div>`;
+  b.className='card'+(c?(c.status==='ok'?' done':' iss'):'');
+  b.innerHTML=`<div class="ohead"><div><div class="small">${esc(o.date)}${o.due?' · '+esc(o.due):''}</div><h3>${esc(o.title)}</h3></div>${stamp(c)}</div>
+  ${(o.extras||[]).map(e=>`<div class="extra">📦 추가 요청: ${esc(e.text)}</div>`).join('')}
+  <div style="margin-top:14px">${itemTable(o,o.items,false)}</div>
+  ${c?`<div class="donebar ${c.status==='ok'?'':'iss'}">${c.status==='ok'?'✔ 수량 확인 완료':'! 이의 제기함'} · ${timeTxt(c.at)}${c.memo?' · '+esc(c.memo):''}</div>`:''}
+  <label style="margin-top:16px">이의 내용 또는 메모 (선택)<textarea id="vMemo" rows="2" placeholder="수량이 다르면 품목과 맞는 수량을 적어주세요">${esc(c?.memo&&c.memo!=='사전 확인분'?c.memo:'')}</textarea></label>
+  <div class="act" style="margin-top:8px"><button class="red" id="vIssue" style="flex:0 1 130px">이의 있음</button><button class="ok" id="vOk">${c?.status==='ok'?'다시 확인':'수량 일치 · 확인'}</button></div><div id="vMsg" class="msg"></div>`;
   $('vOk').onclick=()=>vConfirm('ok');$('vIssue').onclick=()=>vConfirm('issue');
 }
 async function vConfirm(st){
@@ -254,20 +311,21 @@ const conf=(o,v)=>S.confirms[o.id+'|'+v];
 function renderAdmin(){
   $('aInfo').textContent=`발주 ${S.orders.length}건 · ${timeTxt(Date.now())} 기준`;
   $('aOrders').innerHTML=S.orders.map(o=>{const vs=vendorsOf(o),n=vs.filter(v=>conf(o,v)?.status==='ok').length;
-    return `<button class="oc ${vs.length&&n===vs.length?'ok':''}" data-id="${esc(o.id)}" aria-pressed="${o.id===S.sel}"><span class="tag">${o.kind==='monthly'?'월 정산':'일일'}</span><span class="small">${esc(o.date)}</span><b>${esc(o.title)}</b><span class="num">${n}/${vs.length}</span> <span class="small">확인</span><div class="bar"><i style="width:${vs.length?n/vs.length*100:0}%"></i></div></button>`}).join('')||'<div class="empty">등록된 발주가 없습니다. 아래 ‘새 발주 등록’을 누르세요.</div>';
+    return `<button class="oc ${vs.length&&n===vs.length?'ok':''}" data-id="${esc(o.id)}" aria-pressed="${o.id===S.sel}"><span class="meta"><span class="tag">${o.kind==='monthly'?'월 정산':'일일'}</span>${esc(o.date)}</span><b>${esc(o.title)}</b><span class="cnt"><span class="num">${n}</span><span class="small">/ ${vs.length} 업체 확인</span></span><div class="bar"><i style="width:${vs.length?n/vs.length*100:0}%"></i></div></button>`}).join('')||'<div class="empty">등록된 발주가 없습니다. 아래 ‘새 발주 등록’을 누르세요.</div>';
   const all=new Set(S.orders.flatMap(vendorsOf));$('vendorList').innerHTML=[...all].map(v=>`<option value="${esc(v)}">`).join('');
   renderPins(all);
   const o=S.orders.find(x=>x.id===S.sel),b=$('aBody');
   if(!o){b.innerHTML='';return}
   const vs=vendorsOf(o),st=v=>conf(o,v)?.status||'none';
   const ok=vs.filter(v=>st(v)==='ok'),is=vs.filter(v=>st(v)==='issue'),no=vs.filter(v=>st(v)==='none');
-  b.innerHTML=`<div class="box"><div class="small">${esc(o.date)}${o.due?' · 마감 '+esc(o.due):''} · 품목 ${o.items.length}개</div><h2 style="margin-top:2px">${esc(o.title)}</h2>
-  <div class="kpis"><div class="kpi"><div class="num" style="color:var(--ok)">${ok.length}</div>확인완료</div><div class="kpi"><div class="num" style="color:var(--warn)">${is.length}</div>이의있음</div><div class="kpi"><div class="num" style="color:var(--red)">${no.length}</div>미확인</div></div>
-  <div class="vlist" style="margin-top:10px">${[...is,...no,...ok].map(v=>{const c=conf(o,v),s=st(v),n=o.items.filter(i=>i.vendor===v).length;return `<div class="vi ${s}"><div class="t"><span>${esc(v)}</span><span class="${s==='ok'?'st-ok':s==='issue'?'st-issue':'st-none'}">${s==='ok'?'확인':s==='issue'?'이의':'미확인'}</span></div><span class="small">품목 ${n}개${c?' · '+timeTxt(c.at):''}</span>${c?.memo?`<span>${esc(c.memo)}</span>`:''}</div>`}).join('')}</div>
-  <h2>추가 납품 요청 (검수용 등)</h2>
-  ${(o.extras||[]).map((e,i)=>`<div class="extra" style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span>${esc(e.vendor)} — ${esc(e.text)}</span><button data-dx="${i}" style="min-height:36px">삭제</button></div>`).join('')||'<div class="small">없음</div>'}
-  <div class="row"><select id="xV">${vs.map(v=>`<option>${esc(v)}</option>`).join('')}</select><input id="xT" placeholder="예: 검수용 냉동옛날고명지단 5개 추가납품"><button id="xAdd">요청 추가</button></div>
-  <h2>전체 품목</h2><input id="aq" placeholder="품목·업체 검색" style="margin-bottom:8px"><div class="legend"><span><i style="background:var(--ok)"></i>확인완료</span><span><i style="background:var(--warn)"></i>이의있음</span><span><i style="border:2px solid #f3b6c2"></i>미확인</span></div><div id="aItems">${itemTable(o,o.items,true,st)}</div>
+  b.innerHTML=`<div class="card"><div class="ohead"><div><div class="small">${esc(o.date)}${o.due?' · '+esc(o.due):''} · 품목 ${o.items.length}개 · 업체 ${vs.length}곳</div><h3>${esc(o.title)}</h3></div>${no.length||is.length?'':'<span class="pill ok big">✔ 전체 확인</span>'}</div></div>
+  <div class="kpis"><div class="kpi k-ok"><div class="num">${ok.length}</div><div class="small">확인완료</div></div><div class="kpi k-is"><div class="num">${is.length}</div><div class="small">이의있음</div></div><div class="kpi k-no"><div class="num">${no.length}</div><div class="small">미확인</div></div></div>
+  <div class="card"><h2>업체별 확인 현황</h2><div class="vlist">${[...is,...no,...ok].map(v=>{const c=conf(o,v),s=st(v),n=o.items.filter(i=>i.vendor===v).length;return `<div class="vi ${s}"><div class="t"><span>${esc(v)}</span><span class="s">${s==='ok'?'✔ 확인':s==='issue'?'! 이의':'미확인'}</span></div><span class="small">품목 ${n}개${c?' · '+timeTxt(c.at):''}</span>${c?.memo&&c.memo!=='사전 확인분'?`<span class="memo">${esc(c.memo)}</span>`:''}</div>`}).join('')}</div></div>
+  <div class="card"><h2>추가 납품 요청 <span class="small" style="font-weight:400">검수용 등</span></h2>
+  ${(o.extras||[]).map((e,i)=>`<div class="extra"><span>${esc(e.vendor)} — ${esc(e.text)}</span><button class="sm" data-dx="${i}">삭제</button></div>`).join('')||'<div class="small" style="margin-bottom:6px">등록된 요청이 없습니다.</div>'}
+  <div class="row" style="margin-bottom:0"><select id="xV" style="flex:0 1 180px">${vs.map(v=>`<option>${esc(v)}</option>`).join('')}</select><input id="xT" placeholder="예: 검수용 냉동옛날고명지단 5개"><button id="xAdd" style="flex:0 1 110px">요청 추가</button></div></div>
+  <div class="card"><div class="sec-h"><h2>전체 품목</h2><div class="legend" style="margin:0"><span><i style="background:var(--ok)"></i>확인</span><span><i style="background:var(--warn)"></i>이의</span><span><i style="background:var(--line)"></i>미확인</span></div></div>
+  <input id="aq" placeholder="품목·업체 검색" style="margin-bottom:10px"><div id="aItems">${itemTable(o,o.items,true,st)}</div>
   <div class="act"><button class="red" id="delO">이 발주 삭제</button></div><div id="aMsg" class="msg"></div></div>`;
   $('aq').oninput=e=>{const q=e.target.value.trim();$('aItems').innerHTML=itemTable(o,o.items.filter(i=>!q||(i.name+i.vendor).includes(q)),true,st)};
   $('xAdd').onclick=()=>{const t=$('xT').value.trim();if(t)saveOrder({...o,extras:[...(o.extras||[]),{vendor:$('xV').value,text:t}]},$('aMsg'))};
