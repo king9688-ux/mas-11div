@@ -165,6 +165,13 @@ details#newBox>summary{color:var(--adm)}
 .drop{border:1.5px dashed light-dark(#a9bcf5,#3a4d8f);border-radius:var(--r);padding:26px 14px;text-align:center;background:var(--adm-bg);cursor:pointer;display:block;font-weight:600;color:var(--adm);margin:0}
 .drop.on{border-style:solid}.drop input{display:none}.drop .small{font-weight:400}
 .foot{text-align:center;padding:24px 16px 32px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:14px;background:light-dark(#e6e9ee,#22262d);margin:0 0 12px}
+.segb{border:0;background:transparent;border-radius:11px;min-height:46px;font-size:15.5px;font-weight:700;color:var(--sub);display:flex;align-items:center;justify-content:center;gap:6px;padding:0 8px}
+.segb[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:var(--sh)}
+.segb .ic{font-size:16px}.segb .cntb{font-weight:600;color:var(--mut);font-size:13.5px}
+.segb .pend{background:var(--red);color:#fff;border-radius:999px;font-size:11.5px;font-weight:700;padding:1px 7px;line-height:1.5}
+.catlabel{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:var(--adm);background:var(--adm-bg);padding:3px 9px;border-radius:999px;margin-bottom:6px}
+.catlabel.m{color:#8b5cf6;background:light-dark(#f1ecfe,#251d3a)}
 .drops{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}
 .drop.ph{border-color:light-dark(#9fd9b6,#2c6b48);background:var(--ok-bg);color:var(--ok)}
 .busy{display:flex;align-items:center;gap:10px;margin-top:10px;padding:12px 14px;border-radius:12px;background:var(--adm-bg);color:var(--adm);font-weight:600;font-size:14px}
@@ -178,6 +185,7 @@ tr.unc td{background:var(--warn-bg)}
 <!-- 업체 화면 -->
 <section id="vend" hidden><div class="wrap page">
 <div class="bar1"><div class="small" id="vInfo"></div><button class="sm" id="vRefresh">새로고침</button></div>
+<div class="seg" id="vSeg"></div>
 <div class="orders" id="vOrders"></div>
 <div class="card" id="vBody"></div>
 </div></section>
@@ -185,6 +193,7 @@ tr.unc td{background:var(--warn-bg)}
 <!-- 관리자 화면 -->
 <section id="adm" hidden><div class="wrap page">
 <div class="bar1"><div class="small" id="aInfo"></div><button class="sm" id="aRefresh">새로고침</button></div>
+<div class="seg" id="aSeg"></div>
 <div class="orders" id="aOrders"></div>
 <div id="aBody"></div>
 
@@ -290,19 +299,38 @@ $('lgGo').onclick=async()=>{
 };
 $('btnOut').onclick=()=>{S.role=S.pin=null;ls.set('role',null);ls.set('pin',null);S.sel=null;show('login');setLg(null);loadNames()};
 
+// ---------- 납품지시서 / 월 정산 분류 ----------
+const CATS=[['daily','납품지시서','📋'],['monthly','월 정산','🗓️']];
+const catName=k=>k==='monthly'?'월 정산':'납품지시서';
+function catList(pendFn){
+  const cur=S.orders.find(o=>o.id===S.sel);
+  if(cur)S.cat=cur.kind;
+  if(!S.cat)S.cat=S.orders.some(o=>o.kind==='daily'&&pendFn(o))||!S.orders.some(o=>o.kind==='monthly')?'daily':(S.orders.some(o=>o.kind==='monthly'&&pendFn(o))?'monthly':'daily');
+  const list=S.orders.filter(o=>o.kind===S.cat);
+  if(!list.find(o=>o.id===S.sel))S.sel=(list.find(pendFn)||list[0])?.id||null;
+  return list;
+}
+function segHTML(pendFn){return CATS.map(([k,l,ic])=>{const list=S.orders.filter(o=>o.kind===k),p=list.filter(pendFn).length;
+  return `<button class="segb" data-cat="${k}" aria-pressed="${S.cat===k}"><span class="ic">${ic}</span>${l}<span class="cntb">${list.length}</span>${p?`<span class="pend" title="확인 안 된 건수">${p}</span>`:''}</button>`}).join('')}
+function segClick(el,render,pendFn){el.onclick=e=>{const b=e.target.closest('.segb');if(!b)return;S.cat=b.dataset.cat;const list=S.orders.filter(o=>o.kind===S.cat);S.sel=(list.find(pendFn)||list[0])?.id||null;render()}}
+const catTag=o=>`<span class="catlabel ${o.kind==='monthly'?'m':''}">${o.kind==='monthly'?'🗓️ 월 정산':'📋 납품지시서'}</span>`;
+
 // ---------- 업체 ----------
 async function vendorLoad(v,p){const r=await rpc('mas_vendor_data',{p_vendor:v,p_pin:p});S.orders=r.orders||[];if(!S.sel||!S.orders.find(o=>o.id===S.sel)){const pend=S.orders.find(o=>!o.confirm);S.sel=(pend||S.orders[0])?.id||null}}
 function startVendor(){show('vend');$('who').textContent='납품업체 · '+S.vendor;renderVendor()}
 function renderVendor(){
-  const todo=S.orders.filter(o=>!o.confirm).length;
-  $('vInfo').textContent=S.orders.length?`발주 ${S.orders.length}건 · 확인할 것 ${todo}건`:'';
-  $('vOrders').innerHTML=S.orders.map(o=>{const c=o.confirm;
-    return `<button class="oc ${c?c.status:''}" data-id="${esc(o.id)}" aria-pressed="${o.id===S.sel}"><span class="meta"><span class="tag">${o.kind==='monthly'?'월 정산':'일일'}</span>${esc(o.date)}</span><b>${esc(o.title)}</b><span class="meta" style="margin-top:4px">${!c?'<span class="pill none" style="padding:3px 9px;font-size:12px">미확인</span>':c.status==='ok'?'✔ 확인완료':'! 이의있음'} · 품목 ${(o.items||[]).length}개</span></button>`}).join('');
+  const vPend=o=>!o.confirm,list=catList(vPend);
+  const todo=S.orders.filter(vPend).length;
+  $('vInfo').textContent=S.orders.length?`전체 ${S.orders.length}건 · 확인할 것 ${todo}건`:'';
+  $('vSeg').innerHTML=segHTML(vPend);
+  $('vOrders').innerHTML=list.map(o=>{const c=o.confirm;
+    return `<button class="oc ${c?c.status:''}" data-id="${esc(o.id)}" aria-pressed="${o.id===S.sel}"><span class="meta">${esc(o.date)}</span><b>${esc(o.title)}</b><span class="meta" style="margin-top:4px">${!c?'<span class="pill none" style="padding:3px 9px;font-size:12px">미확인</span>':c.status==='ok'?'✔ 확인완료':'! 이의있음'} · 품목 ${(o.items||[]).length}개</span></button>`}).join('');
   const o=S.orders.find(x=>x.id===S.sel),b=$('vBody');
-  if(!o){b.innerHTML='<div class="empty">아직 귀사에 해당하는 발주가 없습니다.</div>';return}
+  if(!list.length)$('vOrders').innerHTML='';
+  if(!o){b.className='card';b.innerHTML=`<div class="empty">${S.orders.length?`귀사에 해당하는 ${catName(S.cat)}가 아직 없습니다.`:'아직 귀사에 해당하는 발주가 없습니다.'}</div>`;return}
   const c=o.confirm;
   b.className='card'+(c?(c.status==='ok'?' done':' iss'):'');
-  b.innerHTML=`<div class="ohead"><div><div class="small">${esc(o.date)}${o.due?' · '+esc(o.due):''}</div><h3>${esc(o.title)}</h3></div>${stamp(c)}</div>
+  b.innerHTML=`<div class="ohead"><div>${catTag(o)}<div class="small">${esc(o.date)}${o.due?' · '+esc(o.due):''}</div><h3>${esc(o.title)}</h3></div>${stamp(c)}</div>
   ${(o.extras||[]).map(e=>`<div class="extra">📦 추가 요청: ${esc(e.text)}</div>`).join('')}
   <div style="margin-top:14px">${itemTable(o,o.items,false)}</div>
   ${c?`<div class="donebar ${c.status==='ok'?'':'iss'}">${c.status==='ok'?'✔ 수량 확인 완료':'! 이의 제기함'} · ${timeTxt(c.at)}${c.memo?' · '+esc(c.memo):''}</div>`:''}
@@ -317,6 +345,7 @@ async function vConfirm(st){
   try{await rpc('mas_vendor_confirm',{p_vendor:S.vendor,p_pin:S.pin,p_order:S.sel,p_status:st,p_memo:memo});await vendorLoad(S.vendor,S.pin);renderVendor();$('vMsg').textContent=st==='ok'?'확인이 기록되었습니다. 감사합니다.':'이의 내용이 군지대대에 전달되었습니다.'}
   catch(e){m.textContent='저장하지 못했습니다: '+e.message}
 }
+segClick($('vSeg'),()=>renderVendor(),o=>!o.confirm);
 $('vOrders').onclick=e=>{const b=e.target.closest('.oc');if(b){S.sel=b.dataset.id;renderVendor()}};
 $('vRefresh').onclick=async()=>{try{await vendorLoad(S.vendor,S.pin);renderVendor()}catch(e){$('vInfo').textContent=e.message}};
 
@@ -326,16 +355,18 @@ function startAdmin(){show('adm');$('who').textContent='관리자 모드 · 군�
 const vendorsOf=o=>[...new Set((o?.items||[]).map(i=>i.vendor).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ko'));
 const conf=(o,v)=>S.confirms[o.id+'|'+v];
 function renderAdmin(){
-  $('aInfo').textContent=`발주 ${S.orders.length}건 · ${timeTxt(Date.now())} 기준`;
-  $('aOrders').innerHTML=S.orders.map(o=>{const vs=vendorsOf(o),n=vs.filter(v=>conf(o,v)?.status==='ok').length;
-    return `<button class="oc ${vs.length&&n===vs.length?'ok':''}" data-id="${esc(o.id)}" aria-pressed="${o.id===S.sel}"><span class="meta"><span class="tag">${o.kind==='monthly'?'월 정산':'일일'}</span>${esc(o.date)}</span><b>${esc(o.title)}</b><span class="cnt"><span class="num">${n}</span><span class="small">/ ${vs.length} 업체 확인</span></span><div class="bar"><i style="width:${vs.length?n/vs.length*100:0}%"></i></div></button>`}).join('')||'<div class="empty">등록된 발주가 없습니다. 아래 ‘새 발주 등록’을 누르세요.</div>';
+  const aPend=o=>vendorsOf(o).some(v=>conf(o,v)?.status!=='ok'),list=catList(aPend);
+  $('aInfo').textContent=`전체 ${S.orders.length}건 · ${timeTxt(Date.now())} 기준`;
+  $('aSeg').innerHTML=segHTML(aPend);
+  $('aOrders').innerHTML=list.map(o=>{const vs=vendorsOf(o),n=vs.filter(v=>conf(o,v)?.status==='ok').length;
+    return `<button class="oc ${vs.length&&n===vs.length?'ok':''}" data-id="${esc(o.id)}" aria-pressed="${o.id===S.sel}"><span class="meta">${esc(o.date)}</span><b>${esc(o.title)}</b><span class="cnt"><span class="num">${n}</span><span class="small">/ ${vs.length} 업체 확인</span></span><div class="bar"><i style="width:${vs.length?n/vs.length*100:0}%"></i></div></button>`}).join('')||`<div class="empty" style="width:100%">등록된 ${catName(S.cat)}가 없습니다. 아래 ‘새 발주 등록’에서 올려 주세요.</div>`;
   const all=new Set(S.orders.flatMap(vendorsOf));$('vendorList').innerHTML=[...all].map(v=>`<option value="${esc(v)}">`).join('');
   renderPins(all);
   const o=S.orders.find(x=>x.id===S.sel),b=$('aBody');
   if(!o){b.innerHTML='';return}
   const vs=vendorsOf(o),st=v=>conf(o,v)?.status||'none';
   const ok=vs.filter(v=>st(v)==='ok'),is=vs.filter(v=>st(v)==='issue'),no=vs.filter(v=>st(v)==='none');
-  b.innerHTML=`<div class="card"><div class="ohead"><div><div class="small">${esc(o.date)}${o.due?' · '+esc(o.due):''} · 품목 ${o.items.length}개 · 업체 ${vs.length}곳</div><h3>${esc(o.title)}</h3></div>${no.length||is.length?'':'<span class="pill ok big">✔ 전체 확인</span>'}</div></div>
+  b.innerHTML=`<div class="card"><div class="ohead"><div>${catTag(o)}<div class="small">${esc(o.date)}${o.due?' · '+esc(o.due):''} · 품목 ${o.items.length}개 · 업체 ${vs.length}곳</div><h3>${esc(o.title)}</h3></div>${no.length||is.length?'':'<span class="pill ok big">✔ 전체 확인</span>'}</div></div>
   <div class="kpis"><div class="kpi k-ok"><div class="num">${ok.length}</div><div class="small">확인완료</div></div><div class="kpi k-is"><div class="num">${is.length}</div><div class="small">이의있음</div></div><div class="kpi k-no"><div class="num">${no.length}</div><div class="small">미확인</div></div></div>
   <div class="card"><h2>업체별 확인 현황</h2><div class="vlist">${[...is,...no,...ok].map(v=>{const c=conf(o,v),s=st(v),n=o.items.filter(i=>i.vendor===v).length;return `<div class="vi ${s}"><div class="t"><span>${esc(v)}</span><span class="s">${s==='ok'?'✔ 확인':s==='issue'?'! 이의':'미확인'}</span></div><span class="small">품목 ${n}개${c?' · '+timeTxt(c.at):''}</span>${c?.memo&&c.memo!=='사전 확인분'?`<span class="memo">${esc(c.memo)}</span>`:''}</div>`}).join('')}</div></div>
   <div class="card"><h2>추가 납품 요청 <span class="small" style="font-weight:400">검수용 등</span></h2>
@@ -359,6 +390,7 @@ async function saveOrder(o,msgEl){
   try{await rpc('mas_admin_save_order',{p_pin:S.pin,p_order:{id:o.id,kind:o.kind,date:o.date,title:o.title,due:o.due||'',items:o.items,extras:o.extras||[]}});await adminLoad(S.pin);renderAdmin();return true}
   catch(e){if(msgEl)msgEl.textContent='저장 실패: '+e.message;return false}
 }
+segClick($('aSeg'),()=>renderAdmin(),o=>vendorsOf(o).some(v=>conf(o,v)?.status!=='ok'));
 $('aOrders').onclick=e=>{const b=e.target.closest('.oc');if(b){S.sel=b.dataset.id;renderAdmin()}};
 $('aRefresh').onclick=async()=>{try{await adminLoad(S.pin);renderAdmin()}catch(e){$('aInfo').textContent=e.message}};
 $('chPin').onclick=async()=>{const p=$('newPin').value.trim();try{await rpc('mas_admin_change_pin',{p_pin:S.pin,p_new:p});S.pin=p;ls.set('pin',p);$('newPin').value='';$('pinMsg').textContent='바꿨습니다. 다른 담당자에게도 알려주세요.'}catch(e){$('pinMsg').textContent=e.message}};
