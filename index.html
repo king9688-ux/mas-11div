@@ -165,6 +165,15 @@ details#newBox>summary{color:var(--adm)}
 .drop{border:1.5px dashed light-dark(#a9bcf5,#3a4d8f);border-radius:var(--r);padding:26px 14px;text-align:center;background:var(--adm-bg);cursor:pointer;display:block;font-weight:600;color:var(--adm);margin:0}
 .drop.on{border-style:solid}.drop input{display:none}.drop .small{font-weight:400}
 .foot{text-align:center;padding:24px 16px 32px}
+.drops{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}
+.drop.ph{border-color:light-dark(#9fd9b6,#2c6b48);background:var(--ok-bg);color:var(--ok)}
+.busy{display:flex;align-items:center;gap:10px;margin-top:10px;padding:12px 14px;border-radius:12px;background:var(--adm-bg);color:var(--adm);font-weight:600;font-size:14px}
+.spin{width:18px;height:18px;border-radius:50%;border:2.5px solid currentColor;border-right-color:transparent;animation:sp 0.8s linear infinite;flex:none}
+@keyframes sp{to{transform:rotate(360deg)}}
+.ed{min-height:36px;padding:6px 8px;font-size:14px;border-radius:8px}
+.ed.n{text-align:right;width:6.5em}
+tr.unc td{background:var(--warn-bg)}
+#nPrev table td{padding:6px}
 </style>
 <!-- 업체 화면 -->
 <section id="vend" hidden><div class="wrap page">
@@ -180,9 +189,14 @@ details#newBox>summary{color:var(--adm)}
 <div id="aBody"></div>
 
 <details class="card" id="newBox" style="margin-top:20px"><summary>＋ 새 발주 등록</summary><div class="in">
-<div class="step"><i>1</i>납품지시서 엑셀 파일 올리기</div>
+<div class="step"><i>1</i>납품지시서 올리기 — 엑셀 또는 사진</div>
+<div class="drops">
 <label class="drop" id="nDrop"><input type="file" id="nFile" accept=".xlsx,.xls,.xlsm,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel">
-<span id="nDropTxt">엑셀 파일 선택<br><span class="small">PC에서는 끌어다 놓아도 됩니다 · .xlsx / .xls</span></span></label>
+<span id="nDropTxt">📄 엑셀 파일 선택<br><span class="small">PC에서는 끌어다 놓아도 됩니다 · .xlsx / .xls</span></span></label>
+<label class="drop ph" id="pDrop"><input type="file" id="pFile" accept="image/*" multiple>
+<span id="pDropTxt">📷 사진으로 올리기<br><span class="small">휴대폰으로 찍은 지시서 사진 · 여러 장 가능</span></span></label>
+</div>
+<div id="pBusy" class="busy" hidden><span class="spin"></span><span id="pBusyTxt">사진을 읽는 중… (30초~1분)</span></div>
 <div class="small" style="margin-top:8px">다수공급자 행만 자동으로 골라내고(부대조달·부대계약 제외), 종류와 날짜도 파일에서 읽습니다.</div>
 <div class="step"><i>2</i>내용 확인</div>
 <div class="row">
@@ -397,24 +411,48 @@ const dz=$('nDrop');
 dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('on')});
 dz.addEventListener('dragleave',()=>dz.classList.remove('on'));
 dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('on');const f=e.dataTransfer.files[0];if(f)readExcel(f)});
+// ---- 사진 납품지시서 읽기 (서버의 AI가 표를 읽음) ----
+const FN='https://tmcxysplcoldzkbafwui.supabase.co/functions/v1/mas-photo-read';
+function shrink(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const M=2400,s=Math.min(1,M/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',0.88).split(',')[1])};im.onerror=()=>{URL.revokeObjectURL(u);no(new Error('사진 파일을 열 수 없습니다.'))};im.src=u})}
+async function readPhotos(files){
+  const m=$('nMsg');m.textContent='';files=[...files].filter(f=>/^image\//.test(f.type)||/\.(jpe?g|png|webp|heic)$/i.test(f.name)).slice(0,6);
+  if(!files.length){m.textContent='사진 파일을 골라 주세요.';return}
+  $('pBusy').hidden=false;$('pBusyTxt').textContent=`사진 ${files.length}장을 읽는 중… (30초~1분 걸립니다)`;$('nSave').disabled=true;
+  try{
+    const images=[];for(const f of files)images.push({mediaType:'image/jpeg',data:await shrink(f)});
+    const r=await fetch(FN,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json'},body:JSON.stringify({pin:S.pin,images})});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok||j.error)throw new Error(j.error||('서버 오류 '+r.status));
+    $('nKind').value=j.kind;if(j.date)$('nDate').value=j.date;
+    S.draft=j.items;renderDraft();
+    $('pDropTxt').innerHTML=`<b>사진 ${files.length}장</b><br><span class="small">다른 사진으로 바꾸려면 다시 누르세요</span>`;
+    const unc=j.items.filter(i=>i.uncertain).length;
+    m.textContent=`${j.kind==='monthly'?'월 납품분 정산':'일일 납품지시서'} · 사진에서 다수공급자 품목 ${j.items.length}개를 읽었습니다. 사진을 보고 읽었기 때문에 수량을 원본과 꼭 한 번 대조한 뒤 저장하세요.${unc?` 흐린 줄 ${unc}개는 주황색으로 표시했습니다.`:''}`;
+  }catch(e){m.textContent='사진을 읽지 못했습니다: '+e.message}
+  finally{$('pBusy').hidden=true;$('nSave').disabled=false}
+}
+$('pFile').onchange=e=>{if(e.target.files.length)readPhotos(e.target.files);e.target.value=''};
+{const pz=$('pDrop');pz.addEventListener('dragover',e=>{e.preventDefault();pz.classList.add('on')});pz.addEventListener('dragleave',()=>pz.classList.remove('on'));pz.addEventListener('drop',e=>{e.preventDefault();pz.classList.remove('on');readPhotos(e.dataTransfer.files)})}
 function renderDraft(){
-  const k=$('nKind').value,d=S.draft;
-  $('nPrev').innerHTML=d.length?`<div class="small">읽은 품목 ${d.length}개 · 업체 ${new Set(d.map(i=>i.vendor)).size}곳</div><table><thead><tr><th>품목</th><th>업체</th>${k==='monthly'?'<th class="r">계</th><th class="r">1차</th><th class="r">2차</th>':'<th class="r">수량</th><th class="r">포장</th><th>출납번호</th>'}<th></th></tr></thead><tbody>${d.map((i,n)=>`<tr><td>${esc(i.name)}</td><td>${esc(i.vendor)}</td>${k==='monthly'?`<td class="r">${fmt(i.pkg)}</td><td class="r">${fmt(i.q1)}</td><td class="r">${fmt(i.q2)}</td>`:`<td class="r">${fmt(i.qty)}</td><td class="r">${fmt(i.pkg)}</td><td>${esc(i.code)}</td>`}<td><button data-rm="${n}" style="min-height:36px;padding:0 10px">빼기</button></td></tr>`).join('')}</tbody></table>`:'';
+  const k=$('nKind').value,d=S.draft,unc=d.filter(i=>i.uncertain).length;
+  const inp=(n,key,cls='')=>`<input class="ed ${cls}" data-i="${n}" data-k="${key}" value="${esc(d[n][key]??'')}"${cls?' inputmode="numeric"':''}>`;
+  $('nPrev').innerHTML=d.length?`<div class="small" style="margin-bottom:6px">읽은 품목 ${d.length}개 · 업체 ${new Set(d.map(i=>i.vendor)).size}곳 · 칸을 눌러 바로 고칠 수 있습니다${unc?` · <b style="color:var(--warn)">흐려서 확인이 필요한 줄 ${unc}개(주황색)</b>`:''}</div><table><thead><tr><th>품목</th><th>업체</th>${k==='monthly'?'<th class="r">계</th><th class="r">1차</th><th class="r">2차</th>':'<th class="r">수량</th><th class="r">포장</th><th>출납번호</th>'}<th></th></tr></thead><tbody>${d.map((i,n)=>`<tr class="${i.uncertain?'unc':''}"><td>${inp(n,'name')}</td><td>${inp(n,'vendor')}</td>${k==='monthly'?`<td>${inp(n,'pkg','n')}</td><td>${inp(n,'q1','n')}</td><td>${inp(n,'q2','n')}</td>`:`<td>${inp(n,'qty','n')}</td><td>${inp(n,'pkg','n')}</td><td>${inp(n,'code')}</td>`}<td><button class="sm" data-rm="${n}">빼기</button></td></tr>`).join('')}</tbody></table>`:'';
   $('nPrev').querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{S.draft.splice(+b.dataset.rm,1);renderDraft()});
+  $('nPrev').querySelectorAll('input.ed').forEach(x=>x.onchange=()=>{const it=S.draft[+x.dataset.i];it[x.dataset.k]=x.classList.contains('n')?numv(x.value):x.value.trim();it.uncertain=false;x.closest('tr').classList.remove('unc')});
 }
 $('nDate').value=today();
 $('nKind').onchange=()=>{S.draft=[];renderDraft()};
 $('mAdd').onclick=()=>{const n=$('mName').value.trim(),v=$('mVendor').value.trim();if(!n||!v){$('nMsg').textContent='품목명과 업체는 꼭 넣어주세요.';return}
   S.draft.push($('nKind').value==='monthly'?{name:n,unit:'',vendor:v,pkg:numv($('mA').value),q1:numv($('mB').value),q2:numv($('mC').value)}:{name:n,unit:'',vendor:v,qty:numv($('mA').value),pkg:numv($('mB').value),code:$('mC').value.trim()});
   ['mName','mA','mB','mC'].forEach(i=>$(i).value='');renderDraft()};
-$('nClear').onclick=()=>{S.draft=[];$('nDropTxt').innerHTML='여기를 눌러 엑셀 파일 선택';$('nMsg').textContent='';renderDraft()};
+$('nClear').onclick=()=>{S.draft=[];$('pDropTxt').innerHTML='📷 사진으로 올리기';$('nDropTxt').innerHTML='여기를 눌러 엑셀 파일 선택';$('nMsg').textContent='';renderDraft()};
 $('nSave').onclick=async()=>{
   if(!S.draft.length){$('nMsg').textContent='저장할 품목이 없습니다.';return}
   const k=$('nKind').value,dt=$('nDate').value||today();
   const id=(k==='monthly'?'m'+dt.slice(0,7):'d'+dt).replace(/-/g,'');
   const title=$('nTitle').value.trim()||(k==='monthly'?`${+dt.slice(5,7)}월 납품분 정산`:`${+dt.slice(5,7)}/${+dt.slice(8,10)} 납품지시서`);
   const old=S.orders.find(o=>o.id===id);
-  if(await saveOrder({id,kind:k,date:dt,title,due:$('nDue').value.trim(),items:S.draft,extras:old?.extras||[]},$('nMsg'))){
+  if(await saveOrder({id,kind:k,date:dt,title,due:$('nDue').value.trim(),items:S.draft.map(({uncertain,...x})=>x),extras:old?.extras||[]},$('nMsg'))){
     S.sel=id;S.draft=[];$('nDropTxt').innerHTML='여기를 눌러 엑셀 파일 선택';$('nTitle').value='';renderDraft();renderAdmin();$('nMsg').textContent=(old?'같은 날짜 발주를 새 내용으로 바꿨습니다. ':'')+'저장했습니다. 업체 화면에 바로 보입니다.'}
 };
 
