@@ -188,6 +188,8 @@ details#newBox>summary{color:var(--adm)}
 .ed{min-height:36px;padding:6px 8px;font-size:14px;border-radius:8px}
 .ed.n{text-align:right;width:6.5em}
 tr.unc td{background:var(--warn-bg)}
+#nPrev button.sm{white-space:nowrap}
+.fixnote{font-size:12px;color:var(--warn);font-weight:700;margin-top:3px;white-space:normal}
 #nPrev table{min-width:760px}#nPrev table td{padding:6px}#nPrev td:first-child .ed{min-width:240px}#nPrev td:nth-child(2) .ed{min-width:120px}
 </style>
 <!-- 업체 화면 -->
@@ -456,20 +458,37 @@ dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('on');cons
 // ---- 사진 납품지시서 읽기 (서버의 AI가 표를 읽음) ----
 const FN='https://tmcxysplcoldzkbafwui.supabase.co/functions/v1/mas-photo-read';
 function shrink(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const M=2400,s=Math.min(1,M/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',0.88).split(',')[1])};im.onerror=()=>{URL.revokeObjectURL(u);no(new Error('사진 파일을 열 수 없습니다.'))};im.src=u})}
+// 업체명 바로잡기: 이미 등록된 업체 목록과 대조 (사진 읽기에서 비슷한 글자로 잘못 읽는 경우 대비)
+function jamo(s){let o='';for(const ch of String(s).replace(/\s|\(주\)|㈜|주식회사/g,'')){const c=ch.charCodeAt(0)-0xAC00;if(c>=0&&c<11172){o+=String.fromCharCode(0x1100+Math.floor(c/588),0x1161+Math.floor(c%588/28));if(c%28)o+=String.fromCharCode(0x11A7+c%28)}else o+=ch}return o}
+function lev(a,b){const m=a.length,n=b.length;let p=Array.from({length:n+1},(_,j)=>j);for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
+function knownVendors(){return [...new Set(S.orders.flatMap(o=>(o.items||[]).map(i=>i.vendor)).filter(Boolean))]}
+function fixVendors(items){
+  const known=knownVendors();let fixed=0,unknown=0;
+  for(const it of items){
+    const v=String(it.vendor||'').trim();if(!v||known.includes(v))continue;
+    // 1) 품목명 안에 등록된 업체명이 들어 있으면 그것 (예: '배추김치, 세광식품, …')
+    let best=known.filter(k=>String(it.name).includes(k)).sort((a,b)=>b.length-a.length)[0];
+    // 2) 글자 모양이 거의 같은 업체 (자모 기준 1~2글자 차이)
+    if(!best){const jv=jamo(v);let bd=99;for(const k of known){const d=lev(jv,jamo(k));if(d<bd){bd=d;best=k}}if(bd>Math.max(2,Math.floor(jv.length*0.2)))best=null}
+    if(best){const lc=best.charCodeAt(best.length-1)-0xAC00,ro=lc>=0&&lc<11172&&lc%28&&lc%28!==8?'으로':'로';it.fixNote=`읽은 이름 ‘${v}’ → ‘${best}’${ro} 고침`;it.vendor=best;it.uncertain=true;fixed++}
+    else if(known.length){it.fixNote='처음 보는 업체명 — 맞는지 확인';it.uncertain=true;unknown++}
+  }
+  return {fixed,unknown};
+}
 async function readPhotos(files){
   const m=$('nMsg');m.textContent='';files=[...files].filter(f=>/^image\//.test(f.type)||/\.(jpe?g|png|webp|heic)$/i.test(f.name)).slice(0,6);
   if(!files.length){m.textContent='사진 파일을 골라 주세요.';return}
   $('pBusy').hidden=false;$('pBusyTxt').textContent=`사진 ${files.length}장을 읽는 중… (30초~1분 걸립니다)`;$('nSave').disabled=true;
   try{
     const images=[];for(const f of files)images.push({mediaType:'image/jpeg',data:await shrink(f)});
-    const r=await fetch(FN,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json'},body:JSON.stringify({pin:S.pin,images})});
+    const r=await fetch(FN,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json'},body:JSON.stringify({pin:S.pin,images,vendors:knownVendors().slice(0,400)})});
     const j=await r.json().catch(()=>({}));
     if(!r.ok||j.error)throw new Error(j.error||('서버 오류 '+r.status));
     $('nKind').value=j.kind;if(j.date)$('nDate').value=j.date;
-    S.draft=j.items;renderDraft();
+    const fx=fixVendors(j.items);S.draft=j.items;renderDraft();
     $('pDropTxt').innerHTML=`<b>사진 ${files.length}장</b><br><span class="small">다른 사진으로 바꾸려면 다시 누르세요</span>`;
     const unc=j.items.filter(i=>i.uncertain).length;
-    m.textContent=`${j.kind==='monthly'?'월 납품분 정산':'일일 납품지시서'} · 사진에서 다수공급자 품목 ${j.items.length}개를 읽었습니다. 사진을 보고 읽었기 때문에 수량을 원본과 꼭 한 번 대조한 뒤 저장하세요.${unc?` 흐린 줄 ${unc}개는 주황색으로 표시했습니다.`:''}`;
+    m.textContent=`${j.kind==='monthly'?'월 납품분 정산':'일일 납품지시서'} · 사진에서 다수공급자 품목 ${j.items.length}개를 읽었습니다. 사진을 보고 읽었기 때문에 수량을 원본과 꼭 한 번 대조한 뒤 저장하세요.${fx.fixed?` 업체명 ${fx.fixed}개는 등록된 업체명으로 고쳤습니다.`:''}${fx.unknown?` 처음 보는 업체명 ${fx.unknown}개가 있습니다.`:''}${unc?` 확인이 필요한 줄(주황색)을 꼭 보세요.`:''}`;
   }catch(e){m.textContent='사진을 읽지 못했습니다: '+e.message}
   finally{$('pBusy').hidden=true;$('nSave').disabled=false}
 }
@@ -478,9 +497,9 @@ $('pFile').onchange=e=>{if(e.target.files.length)readPhotos(e.target.files);e.ta
 function renderDraft(){
   const k=$('nKind').value,d=S.draft,unc=d.filter(i=>i.uncertain).length;
   const inp=(n,key,cls='')=>`<input class="ed ${cls}" data-i="${n}" data-k="${key}" value="${esc(d[n][key]??'')}"${cls?' inputmode="numeric"':''}>`;
-  $('nPrev').innerHTML=d.length?`<div class="small" style="margin-bottom:6px">읽은 품목 ${d.length}개 · 업체 ${new Set(d.map(i=>i.vendor)).size}곳 · 칸을 눌러 바로 고칠 수 있습니다${unc?` · <b style="color:var(--warn)">흐려서 확인이 필요한 줄 ${unc}개(주황색)</b>`:''}</div><table><thead><tr><th>품목</th><th>업체</th>${k==='monthly'?'<th class="r">계</th><th class="r">1차</th><th class="r">2차</th>':'<th class="r">수량</th><th class="r">포장</th><th>출납번호</th>'}<th></th></tr></thead><tbody>${d.map((i,n)=>`<tr class="${i.uncertain?'unc':''}"><td>${inp(n,'name')}</td><td>${inp(n,'vendor')}</td>${k==='monthly'?`<td>${inp(n,'pkg','n')}</td><td>${inp(n,'q1','n')}</td><td>${inp(n,'q2','n')}</td>`:`<td>${inp(n,'qty','n')}</td><td>${inp(n,'pkg','n')}</td><td>${inp(n,'code')}</td>`}<td><button class="sm" data-rm="${n}">빼기</button></td></tr>`).join('')}</tbody></table>`:'';
+  $('nPrev').innerHTML=d.length?`<div class="small" style="margin-bottom:6px">읽은 품목 ${d.length}개 · 업체 ${new Set(d.map(i=>i.vendor)).size}곳 · 칸을 눌러 바로 고칠 수 있습니다${unc?` · <b style="color:var(--warn)">확인이 필요한 줄 ${unc}개(주황색)</b>`:''}</div><table><thead><tr><th>품목</th><th>업체</th>${k==='monthly'?'<th class="r">계</th><th class="r">1차</th><th class="r">2차</th>':'<th class="r">수량</th><th class="r">포장</th><th>출납번호</th>'}<th></th></tr></thead><tbody>${d.map((i,n)=>`<tr class="${i.uncertain?'unc':''}"><td>${inp(n,'name')}</td><td>${inp(n,'vendor').replace('<input ','<input list="vendorList" ')}${i.fixNote?`<div class="fixnote">${esc(i.fixNote)}</div>`:''}</td>${k==='monthly'?`<td>${inp(n,'pkg','n')}</td><td>${inp(n,'q1','n')}</td><td>${inp(n,'q2','n')}</td>`:`<td>${inp(n,'qty','n')}</td><td>${inp(n,'pkg','n')}</td><td>${inp(n,'code')}</td>`}<td><button class="sm" data-rm="${n}">빼기</button></td></tr>`).join('')}</tbody></table>`:'';
   $('nPrev').querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{S.draft.splice(+b.dataset.rm,1);renderDraft()});
-  $('nPrev').querySelectorAll('input.ed').forEach(x=>x.onchange=()=>{const it=S.draft[+x.dataset.i];it[x.dataset.k]=x.classList.contains('n')?numv(x.value):x.value.trim();it.uncertain=false;x.closest('tr').classList.remove('unc')});
+  $('nPrev').querySelectorAll('input.ed').forEach(x=>x.onchange=()=>{const it=S.draft[+x.dataset.i];it[x.dataset.k]=x.classList.contains('n')?numv(x.value):x.value.trim();it.uncertain=false;delete it.fixNote;x.closest('tr').classList.remove('unc');const fn=x.parentNode.querySelector('.fixnote');if(fn)fn.remove()});
 }
 $('nDate').value=today();
 $('nKind').onchange=()=>{S.draft=[];renderDraft()};
@@ -494,7 +513,7 @@ $('nSave').onclick=async()=>{
   const id=(k==='monthly'?'m'+dt.slice(0,7):'d'+dt).replace(/-/g,'');
   const title=$('nTitle').value.trim()||(k==='monthly'?`${+dt.slice(5,7)}월 납품분 정산`:`${+dt.slice(5,7)}/${+dt.slice(8,10)} 납품지시서`);
   const old=S.orders.find(o=>o.id===id);
-  if(await saveOrder({id,kind:k,date:dt,title,due:$('nDue').value.trim(),items:S.draft.map(({uncertain,...x})=>x),extras:old?.extras||[]},$('nMsg'))){
+  if(await saveOrder({id,kind:k,date:dt,title,due:$('nDue').value.trim(),items:S.draft.map(({uncertain,fixNote,...x})=>x),extras:old?.extras||[]},$('nMsg'))){
     S.sel=id;S.draft=[];$('nDropTxt').innerHTML='여기를 눌러 엑셀 파일 선택';$('nTitle').value='';renderDraft();renderAdmin();$('nMsg').textContent=(old?'같은 날짜 발주를 새 내용으로 바꿨습니다. ':'')+'저장했습니다. 업체 화면에 바로 보입니다.'}
 };
 
