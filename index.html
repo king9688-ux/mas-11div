@@ -3,6 +3,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>11사단 발주확인</title>
 <meta name="theme-color" content="#ffffff">
+<script>
+// 문제 해결용: 주소 끝에 ?reset 을 붙이면 저장된 옛 앱 파일을 지우고 새로 엶
+if(/[?&]reset\b/.test(location.search)){(async()=>{try{const rs=await navigator.serviceWorker?.getRegistrations?.();for(const r of rs||[])await r.unregister();for(const k of await caches.keys())await caches.delete(k)}catch(e){}location.replace(location.pathname)})()}
+// 화면이 멈추면 원인을 화면에 보여 줌
+window.__errs=[];addEventListener('error',e=>{__errs.push((e.message||'오류')+(e.filename?' @'+e.filename.split('/').pop()+':'+e.lineno:''));showErr()});addEventListener('unhandledrejection',e=>{__errs.push('비동기: '+(e.reason&&e.reason.message||e.reason));showErr()});
+function showErr(){const b=document.getElementById('boot');if(b&&!b.hidden)b.innerHTML='<b>화면을 여는 중 문제가 생겼습니다.</b><br><span class="small">이 화면을 캡처해 보내 주세요.<br>'+__errs.map(s=>String(s).replace(/[<>&]/g,'')).join('<br>')+'<br>'+navigator.userAgent.replace(/[<>&]/g,'')+'</span><div class="act" style="max-width:260px;margin:14px auto 0"><button class="pri" onclick="location.href=location.pathname+\'?reset\'">새로 불러오기</button></div>'}
+setTimeout(()=>{const b=document.getElementById('boot');if(b&&!b.hidden&&!__errs.length){__errs.push('25초 동안 응답 없음');showErr()}},25000);
+</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">

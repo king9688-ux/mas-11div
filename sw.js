@@ -1,5 +1,5 @@
 // 앱 화면 파일만 저장해 두고, 발주 데이터는 항상 서버에서 새로 받습니다.
-const CACHE = 'mas-11div-v7';
+const CACHE = 'mas-11div-v8';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-180.png'];
 
 self.addEventListener('install', e => {
