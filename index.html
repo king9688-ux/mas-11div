@@ -110,7 +110,10 @@ tr.r-ok td:first-child{box-shadow:inset 3px 0 0 var(--ok)}tr.r-issue td:first-ch
 <div id="lgForm" class="card" hidden style="padding:22px">
 <div class="rolehead" id="lgHead"></div>
 <div id="lgVendor">
-<label>업체명<select id="lvName"><option value="">불러오는 중…</option></select></label>
+<input type="hidden" id="lvName">
+<div id="lvChosen" class="chosen" hidden></div>
+<div id="lvFind"><label>업체명 찾기<input id="lvSearch" placeholder="업체명 두세 글자 입력 (예: 오뚜기)" autocomplete="off" enterkeyhint="search"></label>
+<div id="lvList" class="pick"></div></div>
 <label id="lvPinL">비밀번호<input id="lvPin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="숫자 4자리 이상"></label>
 <label id="lvPin2L" hidden>비밀번호 확인<input id="lvPin2" type="password" inputmode="numeric" autocomplete="new-password" placeholder="한 번 더 입력"></label>
 <div id="lvHint" class="small"></div>
@@ -173,6 +176,28 @@ details#newBox>summary{color:var(--adm)}
 .drop{border:1.5px dashed light-dark(#a9bcf5,#3a4d8f);border-radius:var(--r);padding:26px 14px;text-align:center;background:var(--adm-bg);cursor:pointer;display:block;font-weight:600;color:var(--adm);margin:0}
 .drop.on{border-style:solid}.drop input{display:none}.drop .small{font-weight:400}
 .foot{text-align:center;padding:24px 16px 32px}
+.pick{display:grid;gap:6px;margin:-4px 0 6px}
+.pick button{justify-content:flex-start;text-align:left;min-height:48px;font-weight:600;display:flex;align-items:center;gap:8px}
+.pick button mark{background:light-dark(#fff3b0,#5a4a00);color:inherit;border-radius:3px;padding:0 1px}
+.pick .small{padding:2px 2px 0}
+.chosen{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:12px;background:var(--ok-bg);color:var(--ok);font-weight:800;font-size:17px;margin:6px 0 4px}
+.chosen button{min-height:34px;font-size:13.5px}
+.seg.atabs{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:2px}
+.seg.atabs .segb{font-size:13.5px;padding:0 4px;white-space:nowrap}
+.av[hidden]{display:none!important}
+.oc.more{display:flex;align-items:center;justify-content:center;text-align:center;width:130px;color:var(--sub);font-weight:700;background:var(--soft);box-shadow:none;border:1.5px dashed var(--line)}
+.old{margin:2px 0 6px;padding:6px 14px 10px}
+.old h4{margin:12px 0 4px;font-size:13px;color:var(--mut);font-weight:700}
+.old button{display:flex;width:100%;justify-content:space-between;align-items:center;gap:10px;min-height:44px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;font-weight:600;padding:0 2px;text-align:left}
+.old button[aria-pressed=true]{color:var(--adm)}
+.old .st{font-size:12.5px;font-weight:700;white-space:nowrap}
+.vf{display:inline-flex;gap:4px;background:var(--soft);border-radius:10px;padding:3px}
+.vf button{min-height:32px;border:0;background:transparent;font-size:13px;padding:0 10px;border-radius:8px}
+.vf button[aria-pressed=true]{background:var(--card);box-shadow:var(--sh)}
+td .pk{font-size:17px;font-weight:800}td .muted{color:var(--mut);font-size:13px;white-space:nowrap}
+th.pkh{color:var(--ink)!important}
+details.danger>summary{font-size:14px;color:var(--mut);font-weight:600;min-height:48px}
+.redo{margin-top:12px;display:flex;justify-content:flex-end}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:14px;background:light-dark(#e6e9ee,#22262d);margin:0 0 12px}
 .segb{border:0;background:transparent;border-radius:11px;min-height:46px;font-size:15.5px;font-weight:700;color:var(--sub);display:flex;align-items:center;justify-content:center;gap:6px;padding:0 8px}
 .segb[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:var(--sh)}
@@ -197,17 +222,22 @@ tr.unc td{background:var(--warn-bg)}
 <div class="bar1"><div class="small" id="vInfo"></div><button class="sm" id="vRefresh">새로고침</button></div>
 <div class="seg" id="vSeg"></div>
 <div class="orders" id="vOrders"></div>
+<div class="card old" id="vOld" hidden></div>
 <div class="card" id="vBody"></div>
 </div></section>
 
 <!-- 관리자 화면 -->
 <section id="adm" hidden><div class="wrap page">
+<div class="seg atabs" id="aTabs"><button class="segb" data-v="st" aria-pressed="true">📊 확인 현황</button><button class="segb" data-v="new" aria-pressed="false">＋ 새 발주</button><button class="segb" data-v="set" aria-pressed="false">⚙️ 업체·설정</button></div>
+<div class="av" id="av-st">
 <div class="bar1"><div class="small" id="aInfo"></div><button class="sm" id="aRefresh">새로고침</button></div>
 <div class="seg" id="aSeg"></div>
 <div class="orders" id="aOrders"></div>
+<div class="card old" id="aOld" hidden></div>
 <div id="aBody"></div>
+</div>
 
-<details class="card" id="newBox" style="margin-top:20px"><summary>＋ 새 발주 등록</summary><div class="in">
+<div class="av" id="av-new" hidden><div class="card" id="newBox"><h2>새 발주 등록</h2>
 <div class="step"><i>1</i>납품지시서 올리기 — 엑셀 또는 사진</div>
 <div class="drops">
 <label class="drop" id="nDrop"><input type="file" id="nFile" accept=".xlsx,.xls,.xlsm,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel">
@@ -230,17 +260,20 @@ tr.unc td{background:var(--warn-bg)}
 <div class="row"><input id="mName" placeholder="품목명"><input id="mVendor" placeholder="납품업체" list="vendorList"><input id="mA" placeholder="수량(계) / 합계" inputmode="numeric"><input id="mB" placeholder="포장수량 / 1차" inputmode="numeric"><input id="mC" placeholder="출납번호 / 2차"><button id="mAdd">추가</button></div>
 <datalist id="vendorList"></datalist></details>
 <div class="act"><button id="nClear" style="flex:0 1 110px">비우기</button><button class="pri" id="nSave">저장하고 업체에 공개</button></div>
-</div></details>
+</div></div>
+<div class="av" id="av-set" hidden>
 
-<details class="card"><summary>업체 비밀번호 관리</summary><div class="in">
+<div class="card"><h2>업체 비밀번호 관리</h2>
 <div class="small" style="margin-bottom:10px">업체는 처음 들어올 때 스스로 비밀번호를 정합니다. 잊어버렸거나 10회 틀려 잠기면 초기화하세요.</div>
+<input id="pinQ" placeholder="업체명 검색" autocomplete="off" style="margin-bottom:10px">
 <div id="vendPins"></div>
-</div></details>
+</div>
 
 <details class="card"><summary>관리자 비밀번호 바꾸기</summary><div class="in">
 <label style="margin-top:0">새 비밀번호(6자리 이상)<input id="newPin" type="password" inputmode="numeric" autocomplete="new-password"></label>
 <div class="act"><button class="pri" id="chPin">바꾸기</button></div><div id="pinMsg" class="msg"></div>
 </div></details>
+</div>
 </div></section>
 
 <footer class="foot small">11사단 중앙조달 다수공급자계약 발주확인 · 업체는 자기 품목만 볼 수 있습니다</footer>
@@ -273,7 +306,7 @@ const S={role:ls.get('role'),vendor:ls.get('vendor'),pin:ls.get('pin'),orders:[]
 function show(view){$('boot').hidden=true;for(const v of['login','vend','adm'])$(v).hidden=v!==view;$('btnOut').hidden=view==='login';const mb=$('modebar');mb.hidden=view==='login';mb.className='modebar '+(view==='adm'?'a':'v')}
 function itemTable(o,items,showVendor,stf){
   const m=o.kind==='monthly';
-  return `<div class="scroll"><table class="stack"><thead><tr><th>품목</th>${showVendor?'<th>납품업체</th>':''}${m?'<th class="r">납품수량 계(포장)</th><th class="r">1차</th><th class="r">2차</th>':'<th class="r">수량(계)</th><th class="r">포장수량</th><th>출납번호</th>'}</tr></thead><tbody>${(items||[]).map(i=>`<tr class="${stf?'r-'+stf(i.vendor):''}"><td>${esc(i.name)}</td>${showVendor?`<td>${esc(i.vendor)}</td>`:''}${m?`<td class="r num">${fmt(i.pkg)}</td><td class="r">${fmt(i.q1)}</td><td class="r">${fmt(i.q2)}</td>`:`<td class="r">${fmt(i.qty)} ${esc(i.unit||'')}</td><td class="r num">${fmt(i.pkg)}</td><td>${esc(i.code||'')}</td>`}</tr>`).join('')}</tbody></table></div>`;
+  return `<div class="scroll"><table class="stack"><thead><tr><th>품목</th>${showVendor?'<th>납품업체</th>':''}${m?'<th class="r pkh">납품수량 계(포장)</th><th class="r">1차</th><th class="r">2차</th>':'<th class="r pkh">포장수량</th><th class="r">수량(계)</th><th>출납번호</th>'}</tr></thead><tbody>${(items||[]).map(i=>`<tr class="${stf?'r-'+stf(i.vendor):''}"><td>${esc(i.name)}</td>${showVendor?`<td>${esc(i.vendor)}</td>`:''}${m?`<td class="r"><span class="pk num">${fmt(i.pkg)}</span></td><td class="r">${fmt(i.q1)}</td><td class="r">${fmt(i.q2)}</td>`:`<td class="r"><span class="pk num">${fmt(i.pkg)}</span></td><td class="r"><span class="muted">${fmt(i.qty)} ${esc(i.unit||'')}</span></td><td>${esc(i.code||'')}</td>`}</tr>`).join('')}</tbody></table></div>`;
 }
 const stamp=c=>!c?'<span class="pill none big">미확인</span>':c.status==='ok'?'<span class="pill ok big">✔ 확인완료</span>':'<span class="pill issue big">! 이의있음</span>';
 
@@ -282,21 +315,35 @@ let lgMode=null;
 function setLg(m){lgMode=m;$('roleBox').hidden=!!m;$('lgForm').hidden=!m;$('lgMsg').textContent='';if(!m)return;
   const h=$('lgHead'),col=m==='vendor'?'var(--vend)':'var(--adm)';h.innerHTML=`<i style="background:${col}"></i>${m==='vendor'?'납품업체 로그인':'군지대대(관리자) 로그인'}`;h.style.background=col;
   $('lgVendor').hidden=m!=='vendor';$('lgAdmin').hidden=m!=='admin';h.style.background='';$('lgGo').style.background=col;$('lgGo').style.borderColor=col;
-  setTimeout(()=>(m==='vendor'?$('lvName'):$('laPin')).focus(),50)}
+  setTimeout(()=>(m==='vendor'?($('lvName').value?$('lvPin'):$('lvSearch')):$('laPin')).focus(),50)}
 $('lgV').onclick=()=>setLg('vendor');$('lgA').onclick=()=>setLg('admin');$('lgBack').onclick=()=>setLg(null);
-addEventListener('keydown',e=>{if(e.key==='Enter'&&!$('login').hidden&&!$('lgForm').hidden)$('lgGo').click()});
+addEventListener('keydown',e=>{if(e.key!=='Enter'||$('login').hidden||$('lgForm').hidden)return;if(document.activeElement===$('lvSearch')){const f=$('lvList').querySelector('[data-v]');if(f){e.preventDefault();f.click()}return}$('lgGo').click()});
 function nameHint(){const n=S.names.find(x=>x.name===$('lvName').value);const first=n&&!n.has_pin;$('lvPin2L').hidden=!first;$('lvHint').textContent=first?'처음 접속입니다. 앞으로 쓸 비밀번호(숫자 4자리 이상)를 정해 두 번 입력하세요.':''}
-$('lvName').onchange=nameHint;
+function hl(s,q){const t=esc(s);if(!q)return t;const i=s.indexOf(q);return i<0?t:esc(s.slice(0,i))+'<mark>'+esc(q)+'</mark>'+esc(s.slice(i+q.length))}
+function renderPick(){
+  const q=$('lvSearch').value.replace(/\s/g,''),L=$('lvList');
+  if(!S.names.length){L.innerHTML='<div class="small">업체 목록을 불러오는 중…</div>';return}
+  if(!q){L.innerHTML='<div class="small">업체명 일부를 입력하면 아래에 나옵니다. (등록 업체 '+S.names.length+'곳)</div>';return}
+  const m=S.names.filter(n=>n.name.replace(/\s/g,'').includes(q));
+  L.innerHTML=m.length?m.slice(0,8).map(n=>`<button data-v="${esc(n.name)}">🏢 ${hl(n.name,q)}</button>`).join('')+(m.length>8?`<div class="small">${m.length-8}곳 더 있습니다. 글자를 더 입력해 주세요.</div>`:''):'<div class="small">찾는 업체가 없습니다. 이름을 다시 확인하거나, 이번 발주에 귀사 품목이 있는지 군지대대에 문의하세요.</div>';
+}
+function pickVendor(v){
+  $('lvName').value=v||'';$('lvFind').hidden=!!v;const c=$('lvChosen');c.hidden=!v;
+  if(v){c.innerHTML=`<span>🏢 ${esc(v)}</span><button class="sm" id="lvChange">바꾸기</button>`;$('lvChange').onclick=()=>{pickVendor('');$('lvSearch').value='';renderPick();$('lvSearch').focus()};setTimeout(()=>$('lvPin').focus(),30)}
+  nameHint();
+}
+$('lvSearch').oninput=renderPick;
+$('lvList').onclick=e=>{const b=e.target.closest('[data-v]');if(b)pickVendor(b.dataset.v)};
 async function loadNames(){
   try{S.names=await rpc('mas_vendor_names');
-    $('lvName').innerHTML='<option value="">— 업체를 고르세요 —</option>'+S.names.map(n=>`<option ${n.name===S.vendor?'selected':''}>${esc(n.name)}</option>`).join('');nameHint()}
-  catch(e){$('lvName').innerHTML='<option value="">목록을 불러오지 못했습니다</option>';$('lgMsg').textContent='인터넷 연결을 확인하세요.'}
+    if(S.vendor&&S.names.some(n=>n.name===S.vendor))pickVendor(S.vendor);else{pickVendor('');renderPick()}}
+  catch(e){$('lvList').innerHTML='<div class="small">목록을 불러오지 못했습니다.</div>';$('lgMsg').textContent='인터넷 연결을 확인하세요.'}
 }
 $('lgGo').onclick=async()=>{
   const m=$('lgMsg');m.textContent='';
   if(lgMode==='vendor'){
     const v=$('lvName').value,p=$('lvPin').value.trim();
-    if(!v){m.textContent='업체를 고르세요.';return}
+    if(!v){m.textContent='업체명을 입력하고 목록에서 고르세요.';$('lvSearch').focus();return}
     if(!/^\d{4,}$/.test(p)){m.textContent='비밀번호는 숫자 4자리 이상입니다.';return}
     if(!$('lvPin2L').hidden&&p!==$('lvPin2').value.trim()){m.textContent='두 비밀번호가 다릅니다.';return}
     try{await vendorLoad(v,p);S.role='vendor';S.vendor=v;S.pin=p;ls.set('role','vendor');ls.set('vendor',v);ls.set('pin',p);$('lvPin').value=$('lvPin2').value='';startVendor()}
@@ -323,6 +370,15 @@ function catList(pendFn){
 function segHTML(pendFn){return CATS.map(([k,l,ic])=>{const list=S.orders.filter(o=>o.kind===k),p=list.filter(pendFn).length;
   return `<button class="segb" data-cat="${k}" aria-pressed="${S.cat===k}"><span class="ic">${ic}</span>${l}<span class="cntb">${list.length}</span>${p?`<span class="pend" title="확인 안 된 건수">${p}</span>`:''}</button>`}).join('')}
 function segClick(el,render,pendFn){el.onclick=e=>{const b=e.target.closest('.segb');if(!b)return;S.cat=b.dataset.cat;const list=S.orders.filter(o=>o.kind===S.cat);S.sel=(list.find(pendFn)||list[0])?.id||null;render()}}
+// 최근·미완료만 띄우고 지난 완료 건은 접어서 월별로
+const RECENT=5;
+function foldList(list,pendFn){const vis=[],old=[];list.forEach((o,i)=>(pendFn(o)||i<RECENT||o.id===S.sel?vis:old).push(o));return{vis,old}}
+function oldPanel(el,old,statusTxt){
+  if(!S.showOld||!old.length){el.hidden=true;return}
+  const g={};for(const o of old){const k=String(o.date).slice(0,7);(g[k]=g[k]||[]).push(o)}
+  el.hidden=false;el.innerHTML=Object.keys(g).sort().reverse().map(k=>`<h4>${+k.slice(0,4)}년 ${+k.slice(5,7)}월</h4>`+g[k].map(o=>`<button data-id="${esc(o.id)}" aria-pressed="${o.id===S.sel}"><span>${esc(o.date.slice(5))} · ${esc(o.title)}</span><span class="st">${statusTxt(o)}</span></button>`).join('')).join('');
+}
+const moreCard=n=>n?`<button class="oc more" data-more="1">${S.showOld?'지난 발주 접기 ‹':`지난 발주<br>${n}건 보기 ›`}</button>`:'';
 const catTag=o=>`<span class="catlabel ${o.kind==='monthly'?'m':''}">${o.kind==='monthly'?'🗓️ 월 정산':'📋 납품지시서'}</span>`;
 
 // ---------- 업체 ----------
@@ -333,8 +389,10 @@ function renderVendor(){
   const todo=S.orders.filter(vPend).length;
   $('vInfo').textContent=S.orders.length?`전체 ${S.orders.length}건 · 확인할 것 ${todo}건`:'';
   $('vSeg').innerHTML=segHTML(vPend);
-  $('vOrders').innerHTML=list.map(o=>{const c=o.confirm;
-    return `<button class="oc ${c?c.status:''}" data-id="${esc(o.id)}" aria-pressed="${o.id===S.sel}"><span class="meta">${esc(o.date)}</span><b>${esc(o.title)}</b><span class="meta" style="margin-top:4px">${!c?'<span class="pill none" style="padding:3px 9px;font-size:12px">미확인</span>':c.status==='ok'?'✔ 확인완료':'! 이의있음'} · 품목 ${(o.items||[]).length}개</span></button>`}).join('');
+  const fv=foldList(list,vPend);
+  $('vOrders').innerHTML=fv.vis.map(o=>{const c=o.confirm;
+    return `<button class="oc ${c?c.status:''}" data-id="${esc(o.id)}" aria-pressed="${o.id===S.sel}"><span class="meta">${esc(o.date)}</span><b>${esc(o.title)}</b><span class="meta" style="margin-top:4px">${!c?'<span class="pill none" style="padding:3px 9px;font-size:12px">미확인</span>':c.status==='ok'?'✔ 확인완료':'! 이의있음'} · 품목 ${(o.items||[]).length}개</span></button>`}).join('')+moreCard(fv.old.length);
+  oldPanel($('vOld'),fv.old,o=>!o.confirm?'<span style="color:var(--red)">미확인</span>':o.confirm.status==='ok'?'<span style="color:var(--ok)">✔ 확인</span>':'<span style="color:var(--warn)">! 이의</span>');
   const o=S.orders.find(x=>x.id===S.sel),b=$('vBody');
   if(!list.length)$('vOrders').innerHTML='';
   if(!o){b.className='card';b.innerHTML=`<div class="empty">${S.orders.length?`귀사에 해당하는 ${catName(S.cat)}가 아직 없습니다.`:'아직 귀사에 해당하는 발주가 없습니다.'}</div>`;return}
@@ -344,9 +402,12 @@ function renderVendor(){
   ${(o.extras||[]).map(e=>`<div class="extra">📦 추가 요청: ${esc(e.text)}</div>`).join('')}
   <div style="margin-top:14px">${itemTable(o,o.items,false)}</div>
   ${c?`<div class="donebar ${c.status==='ok'?'':'iss'}">${c.status==='ok'?'✔ 수량 확인 완료':'! 이의 제기함'} · ${timeTxt(c.at)}${c.memo?' · '+esc(c.memo):''}</div>`:''}
+  ${c?.status==='ok'?`<div class="redo"><button class="ghost sm" id="vRedo">내용 고치기 · 이의 제기 ›</button></div>`:''}
+  <div id="vAct" ${c?.status==='ok'?'hidden':''}>
   <label style="margin-top:16px">이의 내용 또는 메모 (선택)<textarea id="vMemo" rows="2" placeholder="수량이 다르면 품목과 맞는 수량을 적어주세요">${esc(c?.memo&&c.memo!=='사전 확인분'?c.memo:'')}</textarea></label>
-  <div class="act" style="margin-top:8px"><button class="red" id="vIssue" style="flex:0 1 130px">이의 있음</button><button class="ok" id="vOk">${c?.status==='ok'?'다시 확인':'수량 일치 · 확인'}</button></div><div id="vMsg" class="msg"></div>`;
+  <div class="act" style="margin-top:8px"><button class="red" id="vIssue" style="flex:0 1 130px">이의 있음</button><button class="ok" id="vOk">${c?'수량 일치로 바꾸기':'수량 일치 · 확인'}</button></div></div><div id="vMsg" class="msg"></div>`;
   $('vOk').onclick=()=>vConfirm('ok');$('vIssue').onclick=()=>vConfirm('issue');
+  if($('vRedo'))$('vRedo').onclick=()=>{$('vAct').hidden=false;$('vRedo').parentNode.hidden=true;$('vMemo').focus()};
 }
 async function vConfirm(st){
   const memo=$('vMemo').value.trim(),m=$('vMsg');
@@ -356,7 +417,8 @@ async function vConfirm(st){
   catch(e){m.textContent='저장하지 못했습니다: '+e.message}
 }
 segClick($('vSeg'),()=>renderVendor(),o=>!o.confirm);
-$('vOrders').onclick=e=>{const b=e.target.closest('.oc');if(b){S.sel=b.dataset.id;renderVendor()}};
+$('vOrders').onclick=e=>{const b=e.target.closest('.oc');if(!b)return;if(b.dataset.more){S.showOld=!S.showOld;renderVendor();return}S.sel=b.dataset.id;renderVendor()};
+$('vOld').onclick=e=>{const b=e.target.closest('[data-id]');if(b){S.sel=b.dataset.id;renderVendor();$('vBody').scrollIntoView({behavior:'smooth'})}};
 $('vRefresh').onclick=async()=>{try{await vendorLoad(S.vendor,S.pin);renderVendor()}catch(e){$('vInfo').textContent=e.message}};
 
 // ---------- 관리자 ----------
@@ -368,8 +430,10 @@ function renderAdmin(){
   const aPend=o=>vendorsOf(o).some(v=>conf(o,v)?.status!=='ok'),list=catList(aPend);
   $('aInfo').textContent=`전체 ${S.orders.length}건 · ${timeTxt(Date.now())} 기준`;
   $('aSeg').innerHTML=segHTML(aPend);
-  $('aOrders').innerHTML=list.map(o=>{const vs=vendorsOf(o),n=vs.filter(v=>conf(o,v)?.status==='ok').length;
-    return `<button class="oc ${vs.length&&n===vs.length?'ok':''}" data-id="${esc(o.id)}" aria-pressed="${o.id===S.sel}"><span class="meta">${esc(o.date)}</span><b>${esc(o.title)}</b><span class="cnt"><span class="num">${n}</span><span class="small">/ ${vs.length} 업체 확인</span></span><div class="bar"><i style="width:${vs.length?n/vs.length*100:0}%"></i></div></button>`}).join('')||`<div class="empty" style="width:100%">등록된 ${catName(S.cat)}가 없습니다. 아래 ‘새 발주 등록’에서 올려 주세요.</div>`;
+  const fa=foldList(list,aPend);
+  $('aOrders').innerHTML=fa.vis.map(o=>{const vs=vendorsOf(o),n=vs.filter(v=>conf(o,v)?.status==='ok').length;
+    return `<button class="oc ${vs.length&&n===vs.length?'ok':''}" data-id="${esc(o.id)}" aria-pressed="${o.id===S.sel}"><span class="meta">${esc(o.date)}</span><b>${esc(o.title)}</b><span class="cnt"><span class="num">${n}</span><span class="small">/ ${vs.length} 업체 확인</span></span><div class="bar"><i style="width:${vs.length?n/vs.length*100:0}%"></i></div></button>`}).join('')+moreCard(fa.old.length)||`<div class="empty" style="width:100%">등록된 ${catName(S.cat)}가 없습니다. 아래 ‘새 발주 등록’에서 올려 주세요.</div>`;
+  oldPanel($('aOld'),fa.old,o=>{const vs=vendorsOf(o),n=vs.filter(v=>conf(o,v)?.status==='ok').length;return n===vs.length?'<span style="color:var(--ok)">✔ 전체 확인</span>':`${n}/${vs.length}`});
   const all=new Set(S.orders.flatMap(vendorsOf));$('vendorList').innerHTML=[...all].map(v=>`<option value="${esc(v)}">`).join('');
   renderPins(all);
   const o=S.orders.find(x=>x.id===S.sel),b=$('aBody');
@@ -378,22 +442,25 @@ function renderAdmin(){
   const ok=vs.filter(v=>st(v)==='ok'),is=vs.filter(v=>st(v)==='issue'),no=vs.filter(v=>st(v)==='none');
   b.innerHTML=`<div class="card"><div class="ohead"><div>${catTag(o)}<div class="small">${esc(o.date)}${o.due?' · '+esc(o.due):''} · 품목 ${o.items.length}개 · 업체 ${vs.length}곳</div><h3>${esc(o.title)}</h3></div>${no.length||is.length?'':'<span class="pill ok big">✔ 전체 확인</span>'}</div></div>
   <div class="kpis"><div class="kpi k-ok"><div class="num">${ok.length}</div><div class="small">확인완료</div></div><div class="kpi k-is"><div class="num">${is.length}</div><div class="small">이의있음</div></div><div class="kpi k-no"><div class="num">${no.length}</div><div class="small">미확인</div></div></div>
-  <div class="card"><h2>업체별 확인 현황</h2><div class="vlist">${[...is,...no,...ok].map(v=>{const c=conf(o,v),s=st(v),n=o.items.filter(i=>i.vendor===v).length;return `<div class="vi ${s}"><div class="t"><span>${esc(v)}</span><span class="s">${s==='ok'?'✔ 확인':s==='issue'?'! 이의':'미확인'}</span></div><span class="small">품목 ${n}개${c?' · '+timeTxt(c.at):''}</span>${c?.memo&&c.memo!=='사전 확인분'?`<span class="memo">${esc(c.memo)}</span>`:''}</div>`}).join('')}</div></div>
+  <div class="card"><div class="sec-h"><h2>업체별 확인 현황</h2><div class="vf" id="vfSw"><button data-f="all" aria-pressed="${!S.vf}">전체 ${vs.length}</button><button data-f="pend" aria-pressed="${!!S.vf}">미확인·이의만 ${no.length+is.length}</button></div></div><div class="vlist">${(S.vf?[...is,...no]:[...is,...no,...ok]).map(v=>{const c=conf(o,v),s=st(v),n=o.items.filter(i=>i.vendor===v).length;return `<div class="vi ${s}"><div class="t"><span>${esc(v)}</span><span class="s">${s==='ok'?'✔ 확인':s==='issue'?'! 이의':'미확인'}</span></div><span class="small">품목 ${n}개${c?' · '+timeTxt(c.at):''}</span>${c?.memo&&c.memo!=='사전 확인분'?`<span class="memo">${esc(c.memo)}</span>`:''}</div>`}).join('')||'<div class="small">모든 업체가 확인했습니다. 👍</div>'}</div></div>
   <div class="card"><h2>추가 납품 요청 <span class="small" style="font-weight:400">검수용 등</span></h2>
   ${(o.extras||[]).map((e,i)=>`<div class="extra"><span>${esc(e.vendor)} — ${esc(e.text)}</span><button class="sm" data-dx="${i}">삭제</button></div>`).join('')||'<div class="small" style="margin-bottom:6px">등록된 요청이 없습니다.</div>'}
   <div class="row" style="margin-bottom:0"><select id="xV" style="flex:0 1 180px">${vs.map(v=>`<option>${esc(v)}</option>`).join('')}</select><input id="xT" placeholder="예: 검수용 냉동옛날고명지단 5개"><button id="xAdd" style="flex:0 1 110px">요청 추가</button></div></div>
   <div class="card"><div class="sec-h"><h2>전체 품목</h2><div class="legend" style="margin:0"><span><i style="background:var(--ok)"></i>확인</span><span><i style="background:var(--warn)"></i>이의</span><span><i style="background:var(--line)"></i>미확인</span></div></div>
-  <input id="aq" placeholder="품목·업체 검색" style="margin-bottom:10px"><div id="aItems">${itemTable(o,o.items,true,st)}</div>
-  <div class="act"><button class="red" id="delO">이 발주 삭제</button></div><div id="aMsg" class="msg"></div></div>`;
-  $('aq').oninput=e=>{const q=e.target.value.trim();$('aItems').innerHTML=itemTable(o,o.items.filter(i=>!q||(i.name+i.vendor).includes(q)),true,st)};
+  <input id="aq" placeholder="품목·업체 검색" style="margin-bottom:10px"><div id="aItems">${itemTable(o,S.vf?o.items.filter(i=>st(i.vendor)!=='ok'):o.items,true,st)}</div>
+  <div id="aMsg" class="msg"></div></div>
+  <details class="card danger"><summary>발주 관리 (삭제)</summary><div class="in"><div class="small" style="margin-bottom:10px">잘못 올린 발주만 지우세요. 지우면 이 발주의 업체 확인 기록도 함께 사라지고 되돌릴 수 없습니다.</div><button class="red" id="delO">이 발주 삭제</button></div></details>`;
+  $('aq').oninput=e=>{const q=e.target.value.trim();$('aItems').innerHTML=itemTable(o,o.items.filter(i=>(!q||(i.name+i.vendor).includes(q))&&(!S.vf||st(i.vendor)!=='ok')),true,st)};
+  $('vfSw').onclick=e=>{const x=e.target.closest('[data-f]');if(x){S.vf=x.dataset.f==='pend';renderAdmin()}};
   $('xAdd').onclick=()=>{const t=$('xT').value.trim();if(t)saveOrder({...o,extras:[...(o.extras||[]),{vendor:$('xV').value,text:t}]},$('aMsg'))};
   b.querySelectorAll('[data-dx]').forEach(x=>x.onclick=()=>{const ex=[...(o.extras||[])];ex.splice(+x.dataset.dx,1);saveOrder({...o,extras:ex},$('aMsg'))});
-  const d=$('delO');d.onclick=async()=>{if(!d.dataset.arm){d.dataset.arm=1;d.textContent='한 번 더 누르면 삭제됩니다 (확인 기록도 삭제)';return}
+  const d=$('delO');d.onclick=async()=>{if(!d.dataset.arm){d.dataset.arm=1;d.textContent='정말 삭제하려면 한 번 더 누르세요';return}
     try{await rpc('mas_admin_delete_order',{p_pin:S.pin,p_id:o.id});S.sel=null;await adminLoad(S.pin);renderAdmin()}catch(e){$('aMsg').textContent=e.message}};
 }
 function renderPins(all){
   const info=Object.fromEntries(S.vendors.map(v=>[v.name,v]));
-  $('vendPins').innerHTML=`<table class="stack"><thead><tr><th>업체</th><th>상태</th><th></th></tr></thead><tbody>${[...all].sort((a,b)=>a.localeCompare(b,'ko')).map(v=>{const i=info[v];return `<tr><td>${esc(v)}</td><td>${!i?'아직 접속 안 함':i.locked?'<span class="st-none">잠김</span>':'비밀번호 설정됨'}</td><td>${i?`<button data-rs="${esc(v)}" style="min-height:36px">초기화</button>`:''}</td></tr>`}).join('')}</tbody></table>`;
+  $('vendPins').innerHTML=`<table class="stack"><thead><tr><th>업체</th><th>상태</th><th></th></tr></thead><tbody>${[...all].sort((a,b)=>a.localeCompare(b,'ko')).map(v=>{const i=info[v];return `<tr data-v="${esc(v)}"><td>${esc(v)}</td><td>${!i?'아직 접속 안 함':i.locked?'<span class="st-none">잠김</span>':'비밀번호 설정됨'}</td><td>${i?`<button data-rs="${esc(v)}" style="min-height:36px">초기화</button>`:''}</td></tr>`}).join('')}</tbody></table>`;
+  if($('pinQ').value)$('pinQ').oninput();
   $('vendPins').querySelectorAll('[data-rs]').forEach(b=>b.onclick=async()=>{try{await rpc('mas_admin_reset_vendor',{p_pin:S.pin,p_vendor:b.dataset.rs});await adminLoad(S.pin);renderAdmin()}catch(e){b.textContent=e.message}});
 }
 async function saveOrder(o,msgEl){
@@ -401,7 +468,11 @@ async function saveOrder(o,msgEl){
   catch(e){if(msgEl)msgEl.textContent='저장 실패: '+e.message;return false}
 }
 segClick($('aSeg'),()=>renderAdmin(),o=>vendorsOf(o).some(v=>conf(o,v)?.status!=='ok'));
-$('aOrders').onclick=e=>{const b=e.target.closest('.oc');if(b){S.sel=b.dataset.id;renderAdmin()}};
+$('aOrders').onclick=e=>{const b=e.target.closest('.oc');if(!b)return;if(b.dataset.more){S.showOld=!S.showOld;renderAdmin();return}S.sel=b.dataset.id;renderAdmin()};
+$('aOld').onclick=e=>{const b=e.target.closest('[data-id]');if(b){S.sel=b.dataset.id;renderAdmin();$('aBody').scrollIntoView({behavior:'smooth'})}};
+function aTab(v){for(const b of $('aTabs').querySelectorAll('.segb'))b.setAttribute('aria-pressed',b.dataset.v===v);for(const x of['st','new','set'])$('av-'+x).hidden=x!==v;S.atab=v;scrollTo({top:0})}
+$('aTabs').onclick=e=>{const b=e.target.closest('.segb');if(b)aTab(b.dataset.v)};
+$('pinQ').oninput=()=>{const q=$('pinQ').value.replace(/\s/g,'');for(const tr of $('vendPins').querySelectorAll('tbody tr'))tr.hidden=!!q&&!tr.dataset.v.replace(/\s/g,'').includes(q)};
 $('aRefresh').onclick=async()=>{try{await adminLoad(S.pin);renderAdmin()}catch(e){$('aInfo').textContent=e.message}};
 $('chPin').onclick=async()=>{const p=$('newPin').value.trim();try{await rpc('mas_admin_change_pin',{p_pin:S.pin,p_new:p});S.pin=p;ls.set('pin',p);$('newPin').value='';$('pinMsg').textContent='바꿨습니다. 다른 담당자에게도 알려주세요.'}catch(e){$('pinMsg').textContent=e.message}};
 
@@ -514,7 +585,7 @@ $('nSave').onclick=async()=>{
   const title=$('nTitle').value.trim()||(k==='monthly'?`${+dt.slice(5,7)}월 납품분 정산`:`${+dt.slice(5,7)}/${+dt.slice(8,10)} 납품지시서`);
   const old=S.orders.find(o=>o.id===id);
   if(await saveOrder({id,kind:k,date:dt,title,due:$('nDue').value.trim(),items:S.draft.map(({uncertain,fixNote,...x})=>x),extras:old?.extras||[]},$('nMsg'))){
-    S.sel=id;S.draft=[];$('nDropTxt').innerHTML='여기를 눌러 엑셀 파일 선택';$('nTitle').value='';renderDraft();renderAdmin();$('nMsg').textContent=(old?'같은 날짜 발주를 새 내용으로 바꿨습니다. ':'')+'저장했습니다. 업체 화면에 바로 보입니다.'}
+    S.sel=id;S.draft=[];$('nDropTxt').innerHTML='여기를 눌러 엑셀 파일 선택';$('nTitle').value='';renderDraft();renderAdmin();aTab('st');$('aMsg')&&($('aMsg').textContent='');$('nMsg').textContent=(old?'같은 날짜 발주를 새 내용으로 바꿨습니다. ':'')+'저장했습니다. 업체 화면에 바로 보입니다.'}
 };
 
 // ---------- 설치 ----------
