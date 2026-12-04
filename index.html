@@ -92,6 +92,7 @@ tr.r-ok td:first-child{box-shadow:inset 3px 0 0 var(--ok)}tr.r-issue td:first-ch
 .install{margin-top:18px;padding:14px 16px;border-radius:var(--r);background:var(--soft);font-size:13.5px;color:var(--sub);border:1px dashed var(--line)}
 .install b{color:var(--ink)}
 </style>
+<div id="boot" class="empty" style="padding:80px 16px">불러오는 중…</div>
 <section id="login" hidden><div class="login">
 <div id="roleBox">
 <div class="hero"><h2>납품 수량 확인</h2><p>누구로 들어가시나요?</p></div>
@@ -234,7 +235,7 @@ async function rpc(fn,args){
 const S={role:ls.get('role'),vendor:ls.get('vendor'),pin:ls.get('pin'),orders:[],confirms:{},vendors:[],sel:null,draft:[],names:[]};
 
 // ---------- 공통 ----------
-function show(view){for(const v of['login','vend','adm'])$(v).hidden=v!==view;$('btnOut').hidden=view==='login';const mb=$('modebar');mb.hidden=view==='login';mb.className='modebar '+(view==='adm'?'a':'v')}
+function show(view){$('boot').hidden=true;for(const v of['login','vend','adm'])$(v).hidden=v!==view;$('btnOut').hidden=view==='login';const mb=$('modebar');mb.hidden=view==='login';mb.className='modebar '+(view==='adm'?'a':'v')}
 function itemTable(o,items,showVendor,stf){
   const m=o.kind==='monthly';
   return `<div class="scroll"><table class="stack"><thead><tr><th>품목</th>${showVendor?'<th>납품업체</th>':''}${m?'<th class="r">납품수량 계(포장)</th><th class="r">1차</th><th class="r">2차</th>':'<th class="r">수량(계)</th><th class="r">포장수량</th><th>출납번호</th>'}</tr></thead><tbody>${(items||[]).map(i=>`<tr class="${stf?'r-'+stf(i.vendor):''}"><td>${esc(i.name)}</td>${showVendor?`<td>${esc(i.vendor)}</td>`:''}${m?`<td class="r num">${fmt(i.pkg)}</td><td class="r">${fmt(i.q1)}</td><td class="r">${fmt(i.q2)}</td>`:`<td class="r">${fmt(i.qty)} ${esc(i.unit||'')}</td><td class="r num">${fmt(i.pkg)}</td><td>${esc(i.code||'')}</td>`}</tr>`).join('')}</tbody></table></div>`;
