@@ -176,6 +176,12 @@ details#newBox>summary{color:var(--adm)}
 .drop{border:1.5px dashed light-dark(#a9bcf5,#3a4d8f);border-radius:var(--r);padding:26px 14px;text-align:center;background:var(--adm-bg);cursor:pointer;display:block;font-weight:600;color:var(--adm);margin:0}
 .drop.on{border-style:solid}.drop input{display:none}.drop .small{font-weight:400}
 .foot{text-align:center;padding:24px 16px 32px}
+.datebar{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+.datebar button,.dpick{min-height:40px;border-radius:999px;font-size:14px;padding:0 14px;border:1px solid var(--line);background:var(--card);font-weight:600;display:inline-flex;align-items:center;gap:6px;color:var(--sub);cursor:pointer}
+.datebar button[aria-pressed=true],.dpick.on{background:var(--ink);border-color:var(--ink);color:var(--card)}
+.datebar button[aria-pressed=true] .small{color:inherit;opacity:.75}
+.dpick{position:relative;margin:0}.dpick input{position:absolute;inset:0;opacity:0;width:100%;min-height:0;cursor:pointer}
+.datebar .warnb{color:var(--warn);border-color:light-dark(#f7d4a6,#5a4218)}.datebar .warnb[aria-pressed=true]{background:var(--warn);border-color:var(--warn);color:#fff}
 .brand h1,.segb{white-space:nowrap}
 @media(max-width:400px){.segb{font-size:14px;gap:4px}.segb .ic{display:none}.modebar{font-size:11.5px;padding:5px 8px}.appbar .wrap{gap:8px}#btnOut{padding:0 6px}}
 .pick{display:grid;gap:6px;margin:-4px 0 6px}
@@ -234,6 +240,7 @@ tr.unc td{background:var(--warn-bg)}
 <div class="av" id="av-st">
 <div class="bar1"><div class="small" id="aInfo"></div><button class="sm" id="aRefresh">새로고침</button></div>
 <div class="seg" id="aSeg"></div>
+<div class="datebar" id="aDateBar" hidden></div>
 <div class="orders" id="aOrders"></div>
 <div class="card old" id="aOld" hidden></div>
 <div id="aBody"></div>
@@ -432,7 +439,27 @@ function renderAdmin(){
   const aPend=o=>vendorsOf(o).some(v=>conf(o,v)?.status!=='ok'),list=catList(aPend);
   $('aInfo').textContent=`전체 ${S.orders.length}건 · ${timeTxt(Date.now())} 기준`;
   $('aSeg').innerHTML=segHTML(aPend);
-  const fa=foldList(list,aPend);
+  let fa;
+  if(S.cat==='daily'){
+    // 납품지시서: 최근 2일치만 보이고, 나머지는 날짜를 골라서 봄
+    const dates=[...new Set(list.map(o=>o.date))].sort().reverse(),recent=dates.slice(0,2);
+    const oldPend=list.filter(o=>!recent.includes(o.date)&&aPend(o));
+    const userSel=list.find(o=>o.id===S._userSel);
+    if(!S.aDate&&userSel&&!recent.includes(userSel.date))S.aDate=userSel.date;
+    const vis=S.aDate==='pend'?oldPend:S.aDate?list.filter(o=>o.date===S.aDate):list.filter(o=>recent.includes(o.date));
+    if(!vis.find(o=>o.id===S.sel))S.sel=(vis.find(aPend)||vis[0])?.id||null;
+    fa={vis,old:[]};
+    const lo=dates[dates.length-1]||'',hi=dates[0]||'';
+    $('aDateBar').hidden=!list.length;
+    $('aDateBar').innerHTML=`<button data-d="" aria-pressed="${!S.aDate}">최근 2일${recent.length?` <span class="small">${recent.map(d=>+d.slice(5,7)+'/'+ +d.slice(8)).join('·')}</span>`:''}</button>
+      <label class="dpick ${S.aDate&&S.aDate!=='pend'?'on':''}">📅 <span>${S.aDate&&S.aDate!=='pend'?+S.aDate.slice(5,7)+'월 '+ +S.aDate.slice(8)+'일':'날짜 선택'}</span><input type="date" id="aDatePick" value="${S.aDate&&S.aDate!=='pend'?S.aDate:''}" min="${lo}" max="${hi}"></label>
+      ${oldPend.length?`<button data-d="pend" class="warnb" aria-pressed="${S.aDate==='pend'}">⚠ 확인 안 끝난 지난 지시서 ${oldPend.length}건</button>`:''}`;
+    if(S.aDate&&S.aDate!=='pend'&&!vis.length){
+      const near=dates.filter(d=>d<S.aDate).slice(0,1).concat(dates.filter(d=>d>S.aDate).slice(-1));
+      $('aOrders').innerHTML=`<div class="empty" style="width:100%">${+S.aDate.slice(5,7)}월 ${+S.aDate.slice(8)}일 납품지시서가 없습니다.${near.length?'<br>가까운 날짜: '+near.map(d=>`<button class="sm" data-jump="${d}" style="margin:6px 4px 0">${+d.slice(5,7)}/${+d.slice(8)}</button>`).join(''):''}</div>`;
+    }
+  }else{$('aDateBar').hidden=true;fa=foldList(list,aPend)}
+  if(!(S.cat==='daily'&&S.aDate&&S.aDate!=='pend'&&!fa.vis.length))
   $('aOrders').innerHTML=fa.vis.map(o=>{const vs=vendorsOf(o),n=vs.filter(v=>conf(o,v)?.status==='ok').length;
     return `<button class="oc ${vs.length&&n===vs.length?'ok':''}" data-id="${esc(o.id)}" aria-pressed="${o.id===S.sel}"><span class="meta">${esc(o.date)}</span><b>${esc(o.title)}</b><span class="cnt"><span class="num">${n}</span><span class="small">/ ${vs.length} 업체 확인</span></span><div class="bar"><i style="width:${vs.length?n/vs.length*100:0}%"></i></div></button>`}).join('')+moreCard(fa.old.length)||`<div class="empty" style="width:100%">등록된 ${catName(S.cat)}가 없습니다. 아래 ‘새 발주 등록’에서 올려 주세요.</div>`;
   oldPanel($('aOld'),fa.old,o=>{const vs=vendorsOf(o),n=vs.filter(v=>conf(o,v)?.status==='ok').length;return n===vs.length?'<span style="color:var(--ok)">✔ 전체 확인</span>':`${n}/${vs.length}`});
@@ -470,7 +497,11 @@ async function saveOrder(o,msgEl){
   catch(e){if(msgEl)msgEl.textContent='저장 실패: '+e.message;return false}
 }
 segClick($('aSeg'),()=>renderAdmin(),o=>vendorsOf(o).some(v=>conf(o,v)?.status!=='ok'));
-$('aOrders').onclick=e=>{const b=e.target.closest('.oc');if(!b)return;if(b.dataset.more){S.showOld=!S.showOld;renderAdmin();return}S.sel=b.dataset.id;renderAdmin()};
+$('aDateBar').onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;S.aDate=b.dataset.d;S._userSel=null;S.sel=null;renderAdmin()};
+$('aDateBar').addEventListener('click',e=>{if(e.target.id==='aDatePick'){try{e.target.showPicker()}catch(_){}}});
+$('aDateBar').onchange=e=>{if(e.target.id!=='aDatePick')return;S.aDate=e.target.value||'';S._userSel=null;S.sel=null;renderAdmin()};
+$('aOrders').addEventListener('click',e=>{const j=e.target.closest('[data-jump]');if(j){S.aDate=j.dataset.jump;S.sel=null;renderAdmin()}});
+$('aOrders').onclick=e=>{const b=e.target.closest('.oc');if(!b)return;if(b.dataset.more){S.showOld=!S.showOld;renderAdmin();return}S.sel=S._userSel=b.dataset.id;renderAdmin()};
 $('aOld').onclick=e=>{const b=e.target.closest('[data-id]');if(b){S.sel=b.dataset.id;renderAdmin();$('aBody').scrollIntoView({behavior:'smooth'})}};
 function aTab(v){for(const b of $('aTabs').querySelectorAll('.segb'))b.setAttribute('aria-pressed',b.dataset.v===v);for(const x of['st','new','set'])$('av-'+x).hidden=x!==v;S.atab=v;scrollTo({top:0})}
 $('aTabs').onclick=e=>{const b=e.target.closest('.segb');if(b)aTab(b.dataset.v)};
@@ -587,7 +618,7 @@ $('nSave').onclick=async()=>{
   const title=$('nTitle').value.trim()||(k==='monthly'?`${+dt.slice(5,7)}월 납품분 정산`:`${+dt.slice(5,7)}/${+dt.slice(8,10)} 납품지시서`);
   const old=S.orders.find(o=>o.id===id);
   if(await saveOrder({id,kind:k,date:dt,title,due:$('nDue').value.trim(),items:S.draft.map(({uncertain,fixNote,...x})=>x),extras:old?.extras||[]},$('nMsg'))){
-    S.sel=id;S.draft=[];$('nDropTxt').innerHTML='여기를 눌러 엑셀 파일 선택';$('nTitle').value='';renderDraft();renderAdmin();aTab('st');$('aMsg')&&($('aMsg').textContent='');$('nMsg').textContent=(old?'같은 날짜 발주를 새 내용으로 바꿨습니다. ':'')+'저장했습니다. 업체 화면에 바로 보입니다.'}
+    S.sel=S._userSel=id;S.aDate='';S.draft=[];$('nDropTxt').innerHTML='여기를 눌러 엑셀 파일 선택';$('nTitle').value='';renderDraft();renderAdmin();aTab('st');$('aMsg')&&($('aMsg').textContent='');$('nMsg').textContent=(old?'같은 날짜 발주를 새 내용으로 바꿨습니다. ':'')+'저장했습니다. 업체 화면에 바로 보입니다.'}
 };
 
 // ---------- 설치 ----------
