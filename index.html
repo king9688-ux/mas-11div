@@ -229,6 +229,7 @@ tr.unc td{background:var(--warn-bg)}
 <section id="vend" hidden><div class="wrap page">
 <div class="bar1"><div class="small" id="vInfo"></div><button class="sm" id="vRefresh">새로고침</button></div>
 <div class="seg" id="vSeg"></div>
+<div class="datebar" id="vDateBar" hidden></div>
 <div class="orders" id="vOrders"></div>
 <div class="card old" id="vOld" hidden></div>
 <div class="card" id="vBody"></div>
@@ -379,6 +380,35 @@ function catList(pendFn){
 function segHTML(pendFn){return CATS.map(([k,l,ic])=>{const list=S.orders.filter(o=>o.kind===k),p=list.filter(pendFn).length;
   return `<button class="segb" data-cat="${k}" aria-pressed="${S.cat===k}"><span class="ic">${ic}</span>${l}<span class="cntb">${list.length}</span>${p?`<span class="pend" title="확인 안 된 건수">${p}</span>`:''}</button>`}).join('')}
 function segClick(el,render,pendFn){el.onclick=e=>{const b=e.target.closest('.segb');if(!b)return;S.cat=b.dataset.cat;const list=S.orders.filter(o=>o.kind===S.cat);S.sel=(list.find(pendFn)||list[0])?.id||null;render()}}
+// 납품지시서: 최근 2일치만 보이고 나머지는 날짜를 골라서 봄 (p='a' 관리자, 'v' 업체)
+function dailyFold(list,pendFn,p){
+  const bar=$(p+'DateBar'),box=$(p+'Orders'),K=p+'Date',U=p+'UserSel';
+  if(S.cat!=='daily'){bar.hidden=true;return foldList(list,pendFn)}
+  const dates=[...new Set(list.map(o=>o.date))].sort().reverse(),recent=dates.slice(0,2);
+  const oldPend=list.filter(o=>!recent.includes(o.date)&&pendFn(o));
+  const userSel=list.find(o=>o.id===S[U]);
+  if(!S[K]&&userSel&&!recent.includes(userSel.date))S[K]=userSel.date;
+  const D=S[K]||'',picked=D&&D!=='pend';
+  const vis=D==='pend'?oldPend:picked?list.filter(o=>o.date===D):list.filter(o=>recent.includes(o.date));
+  if(!vis.find(o=>o.id===S.sel))S.sel=(vis.find(pendFn)||vis[0])?.id||null;
+  const md=d=>+d.slice(5,7)+'/'+ +d.slice(8);
+  bar.hidden=!list.length;
+  bar.innerHTML=`<button data-d="" aria-pressed="${!D}">최근 2일${recent.length?` <span class="small">${recent.map(md).join('·')}</span>`:''}</button>
+    <label class="dpick ${picked?'on':''}">📅 <span>${picked?+D.slice(5,7)+'월 '+ +D.slice(8)+'일':'날짜 선택'}</span><input type="date" class="dpk" value="${picked?D:''}" min="${dates[dates.length-1]||''}" max="${dates[0]||''}"></label>
+    ${oldPend.length?`<button data-d="pend" class="warnb" aria-pressed="${D==='pend'}">⚠ ${p==='v'?'확인 안 한':'확인 안 끝난'} 지난 지시서 ${oldPend.length}건</button>`:''}`;
+  let empty=false;
+  if(picked&&!vis.length){empty=true;
+    const near=dates.filter(d=>d<D).slice(0,1).concat(dates.filter(d=>d>D).slice(-1));
+    box.innerHTML=`<div class="empty" style="width:100%">${+D.slice(5,7)}월 ${+D.slice(8)}일 납품지시서가 없습니다.${near.length?'<br>가까운 날짜: '+near.map(d=>`<button class="sm" data-jump="${d}" style="margin:6px 4px 0">${md(d)}</button>`).join(''):''}</div>`}
+  return {vis,old:[],empty};
+}
+function dateBarEvents(p,render){
+  const bar=$(p+'DateBar'),K=p+'Date',U=p+'UserSel';
+  bar.onclick=e=>{if(e.target.classList.contains('dpk')){try{e.target.showPicker()}catch(_){}return}const b=e.target.closest('[data-d]');if(!b)return;S[K]=b.dataset.d;S[U]=null;S.sel=null;render()};
+  bar.onchange=e=>{if(!e.target.classList.contains('dpk'))return;S[K]=e.target.value||'';S[U]=null;S.sel=null;render()};
+  $(p+'Orders').addEventListener('click',e=>{const j=e.target.closest('[data-jump]');if(j){S[K]=j.dataset.jump;S.sel=null;render()}});
+}
+
 // 최근·미완료만 띄우고 지난 완료 건은 접어서 월별로
 const RECENT=5;
 function foldList(list,pendFn){const vis=[],old=[];list.forEach((o,i)=>(pendFn(o)||i<RECENT||o.id===S.sel?vis:old).push(o));return{vis,old}}
@@ -398,12 +428,13 @@ function renderVendor(){
   const todo=S.orders.filter(vPend).length;
   $('vInfo').textContent=S.orders.length?`전체 ${S.orders.length}건 · 확인할 것 ${todo}건`:'';
   $('vSeg').innerHTML=segHTML(vPend);
-  const fv=foldList(list,vPend);
-  $('vOrders').innerHTML=fv.vis.map(o=>{const c=o.confirm;
+  const fv=dailyFold(list,vPend,'v');
+  if(!fv.empty)$('vOrders').innerHTML=fv.vis.map(o=>{const c=o.confirm;
     return `<button class="oc ${c?c.status:''}" data-id="${esc(o.id)}" aria-pressed="${o.id===S.sel}"><span class="meta">${esc(o.date)}</span><b>${esc(o.title)}</b><span class="meta" style="margin-top:4px">${!c?'<span class="pill none" style="padding:3px 9px;font-size:12px">미확인</span>':c.status==='ok'?'✔ 확인완료':'! 이의있음'} · 품목 ${(o.items||[]).length}개</span></button>`}).join('')+moreCard(fv.old.length);
   oldPanel($('vOld'),fv.old,o=>!o.confirm?'<span style="color:var(--red)">미확인</span>':o.confirm.status==='ok'?'<span style="color:var(--ok)">✔ 확인</span>':'<span style="color:var(--warn)">! 이의</span>');
   const o=S.orders.find(x=>x.id===S.sel),b=$('vBody');
   if(!list.length)$('vOrders').innerHTML='';
+  if(fv.empty){b.className='card';b.innerHTML='<div class="empty">위에서 다른 날짜를 골라 주세요.</div>';$('vOld').hidden=true;return}
   if(!o){b.className='card';b.innerHTML=`<div class="empty">${S.orders.length?`귀사에 해당하는 ${catName(S.cat)}가 아직 없습니다.`:'아직 귀사에 해당하는 발주가 없습니다.'}</div>`;return}
   const c=o.confirm;
   b.className='card'+(c?(c.status==='ok'?' done':' iss'):'');
@@ -426,7 +457,8 @@ async function vConfirm(st){
   catch(e){m.textContent='저장하지 못했습니다: '+e.message}
 }
 segClick($('vSeg'),()=>renderVendor(),o=>!o.confirm);
-$('vOrders').onclick=e=>{const b=e.target.closest('.oc');if(!b)return;if(b.dataset.more){S.showOld=!S.showOld;renderVendor();return}S.sel=b.dataset.id;renderVendor()};
+$('vOrders').onclick=e=>{const b=e.target.closest('.oc');if(!b)return;if(b.dataset.more){S.showOld=!S.showOld;renderVendor();return}S.sel=S.vUserSel=b.dataset.id;renderVendor()};
+dateBarEvents('v',()=>renderVendor());
 $('vOld').onclick=e=>{const b=e.target.closest('[data-id]');if(b){S.sel=b.dataset.id;renderVendor();$('vBody').scrollIntoView({behavior:'smooth'})}};
 $('vRefresh').onclick=async()=>{try{await vendorLoad(S.vendor,S.pin);renderVendor()}catch(e){$('vInfo').textContent=e.message}};
 
@@ -439,27 +471,8 @@ function renderAdmin(){
   const aPend=o=>vendorsOf(o).some(v=>conf(o,v)?.status!=='ok'),list=catList(aPend);
   $('aInfo').textContent=`전체 ${S.orders.length}건 · ${timeTxt(Date.now())} 기준`;
   $('aSeg').innerHTML=segHTML(aPend);
-  let fa;
-  if(S.cat==='daily'){
-    // 납품지시서: 최근 2일치만 보이고, 나머지는 날짜를 골라서 봄
-    const dates=[...new Set(list.map(o=>o.date))].sort().reverse(),recent=dates.slice(0,2);
-    const oldPend=list.filter(o=>!recent.includes(o.date)&&aPend(o));
-    const userSel=list.find(o=>o.id===S._userSel);
-    if(!S.aDate&&userSel&&!recent.includes(userSel.date))S.aDate=userSel.date;
-    const vis=S.aDate==='pend'?oldPend:S.aDate?list.filter(o=>o.date===S.aDate):list.filter(o=>recent.includes(o.date));
-    if(!vis.find(o=>o.id===S.sel))S.sel=(vis.find(aPend)||vis[0])?.id||null;
-    fa={vis,old:[]};
-    const lo=dates[dates.length-1]||'',hi=dates[0]||'';
-    $('aDateBar').hidden=!list.length;
-    $('aDateBar').innerHTML=`<button data-d="" aria-pressed="${!S.aDate}">최근 2일${recent.length?` <span class="small">${recent.map(d=>+d.slice(5,7)+'/'+ +d.slice(8)).join('·')}</span>`:''}</button>
-      <label class="dpick ${S.aDate&&S.aDate!=='pend'?'on':''}">📅 <span>${S.aDate&&S.aDate!=='pend'?+S.aDate.slice(5,7)+'월 '+ +S.aDate.slice(8)+'일':'날짜 선택'}</span><input type="date" id="aDatePick" value="${S.aDate&&S.aDate!=='pend'?S.aDate:''}" min="${lo}" max="${hi}"></label>
-      ${oldPend.length?`<button data-d="pend" class="warnb" aria-pressed="${S.aDate==='pend'}">⚠ 확인 안 끝난 지난 지시서 ${oldPend.length}건</button>`:''}`;
-    if(S.aDate&&S.aDate!=='pend'&&!vis.length){
-      const near=dates.filter(d=>d<S.aDate).slice(0,1).concat(dates.filter(d=>d>S.aDate).slice(-1));
-      $('aOrders').innerHTML=`<div class="empty" style="width:100%">${+S.aDate.slice(5,7)}월 ${+S.aDate.slice(8)}일 납품지시서가 없습니다.${near.length?'<br>가까운 날짜: '+near.map(d=>`<button class="sm" data-jump="${d}" style="margin:6px 4px 0">${+d.slice(5,7)}/${+d.slice(8)}</button>`).join(''):''}</div>`;
-    }
-  }else{$('aDateBar').hidden=true;fa=foldList(list,aPend)}
-  if(!(S.cat==='daily'&&S.aDate&&S.aDate!=='pend'&&!fa.vis.length))
+  const fa=dailyFold(list,aPend,'a');
+  if(!fa.empty)
   $('aOrders').innerHTML=fa.vis.map(o=>{const vs=vendorsOf(o),n=vs.filter(v=>conf(o,v)?.status==='ok').length;
     return `<button class="oc ${vs.length&&n===vs.length?'ok':''}" data-id="${esc(o.id)}" aria-pressed="${o.id===S.sel}"><span class="meta">${esc(o.date)}</span><b>${esc(o.title)}</b><span class="cnt"><span class="num">${n}</span><span class="small">/ ${vs.length} 업체 확인</span></span><div class="bar"><i style="width:${vs.length?n/vs.length*100:0}%"></i></div></button>`}).join('')+moreCard(fa.old.length)||`<div class="empty" style="width:100%">등록된 ${catName(S.cat)}가 없습니다. 아래 ‘새 발주 등록’에서 올려 주세요.</div>`;
   oldPanel($('aOld'),fa.old,o=>{const vs=vendorsOf(o),n=vs.filter(v=>conf(o,v)?.status==='ok').length;return n===vs.length?'<span style="color:var(--ok)">✔ 전체 확인</span>':`${n}/${vs.length}`});
@@ -497,11 +510,8 @@ async function saveOrder(o,msgEl){
   catch(e){if(msgEl)msgEl.textContent='저장 실패: '+e.message;return false}
 }
 segClick($('aSeg'),()=>renderAdmin(),o=>vendorsOf(o).some(v=>conf(o,v)?.status!=='ok'));
-$('aDateBar').onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;S.aDate=b.dataset.d;S._userSel=null;S.sel=null;renderAdmin()};
-$('aDateBar').addEventListener('click',e=>{if(e.target.id==='aDatePick'){try{e.target.showPicker()}catch(_){}}});
-$('aDateBar').onchange=e=>{if(e.target.id!=='aDatePick')return;S.aDate=e.target.value||'';S._userSel=null;S.sel=null;renderAdmin()};
-$('aOrders').addEventListener('click',e=>{const j=e.target.closest('[data-jump]');if(j){S.aDate=j.dataset.jump;S.sel=null;renderAdmin()}});
-$('aOrders').onclick=e=>{const b=e.target.closest('.oc');if(!b)return;if(b.dataset.more){S.showOld=!S.showOld;renderAdmin();return}S.sel=S._userSel=b.dataset.id;renderAdmin()};
+dateBarEvents('a',()=>renderAdmin());
+$('aOrders').onclick=e=>{const b=e.target.closest('.oc');if(!b)return;if(b.dataset.more){S.showOld=!S.showOld;renderAdmin();return}S.sel=S.aUserSel=b.dataset.id;renderAdmin()};
 $('aOld').onclick=e=>{const b=e.target.closest('[data-id]');if(b){S.sel=b.dataset.id;renderAdmin();$('aBody').scrollIntoView({behavior:'smooth'})}};
 function aTab(v){for(const b of $('aTabs').querySelectorAll('.segb'))b.setAttribute('aria-pressed',b.dataset.v===v);for(const x of['st','new','set'])$('av-'+x).hidden=x!==v;S.atab=v;scrollTo({top:0})}
 $('aTabs').onclick=e=>{const b=e.target.closest('.segb');if(b)aTab(b.dataset.v)};
@@ -618,7 +628,7 @@ $('nSave').onclick=async()=>{
   const title=$('nTitle').value.trim()||(k==='monthly'?`${+dt.slice(5,7)}월 납품분 정산`:`${+dt.slice(5,7)}/${+dt.slice(8,10)} 납품지시서`);
   const old=S.orders.find(o=>o.id===id);
   if(await saveOrder({id,kind:k,date:dt,title,due:$('nDue').value.trim(),items:S.draft.map(({uncertain,fixNote,...x})=>x),extras:old?.extras||[]},$('nMsg'))){
-    S.sel=S._userSel=id;S.aDate='';S.draft=[];$('nDropTxt').innerHTML='여기를 눌러 엑셀 파일 선택';$('nTitle').value='';renderDraft();renderAdmin();aTab('st');$('aMsg')&&($('aMsg').textContent='');$('nMsg').textContent=(old?'같은 날짜 발주를 새 내용으로 바꿨습니다. ':'')+'저장했습니다. 업체 화면에 바로 보입니다.'}
+    S.sel=S.aUserSel=id;S.aDate='';S.draft=[];$('nDropTxt').innerHTML='여기를 눌러 엑셀 파일 선택';$('nTitle').value='';renderDraft();renderAdmin();aTab('st');$('aMsg')&&($('aMsg').textContent='');$('nMsg').textContent=(old?'같은 날짜 발주를 새 내용으로 바꿨습니다. ':'')+'저장했습니다. 업체 화면에 바로 보입니다.'}
 };
 
 // ---------- 설치 ----------
