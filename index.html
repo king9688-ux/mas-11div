@@ -2,7 +2,7 @@
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>11사단 발주확인</title>
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#14284b">
 <script>
 // 문제 해결용: 주소 끝에 ?reset 을 붙이면 저장된 옛 앱 파일을 지우고 새로 엶
 if(/[?&]reset\b/.test(location.search)){(async()=>{try{const rs=await navigator.serviceWorker?.getRegistrations?.();for(const r of rs||[])await r.unregister();for(const k of await caches.keys())await caches.delete(k)}catch(e){}location.replace(location.pathname)})()}
@@ -80,7 +80,7 @@ tr.r-ok td:first-child{box-shadow:inset 3px 0 0 var(--ok)}tr.r-issue td:first-ch
 </style>
 <header class="appbar"><div class="wrap">
 <div class="logo">11</div>
-<div class="brand"><h1>발주확인</h1><div class="small">11사단 · 다수공급자계약</div></div>
+<div class="brand"><h1>발주확인 시스템</h1><div class="small">제11기동사단 · 중앙조달 다수공급자계약</div></div>
 <span class="modebar" id="modebar" hidden><span id="who"></span></span>
 <button class="ghost sm" id="btnOut" hidden>로그아웃</button>
 </div></header>
@@ -103,7 +103,7 @@ tr.r-ok td:first-child{box-shadow:inset 3px 0 0 var(--ok)}tr.r-issue td:first-ch
 <div id="boot" class="empty" style="padding:80px 16px">불러오는 중…</div>
 <section id="login" hidden><div class="login">
 <div id="roleBox">
-<div class="hero"><h2>납품 수량 확인</h2><p>누구로 들어가시나요?</p></div>
+<div class="hero"><div class="eyebrow">제11기동사단 중앙조달</div><h2>다수공급자계약 발주 확인</h2><p>사용자 유형을 선택하세요.</p></div>
 <button class="role rv" id="lgV"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7z"/><circle cx="7" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/></svg></span><span><b>납품업체</b><span class="d">우리 업체 품목을 보고 수량을 확인합니다</span></span><span class="go">›</span></button>
 <button class="role ra" id="lgA"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span><span><b>군지대대 (관리자)</b><span class="d">납품지시서를 올리고 확인 현황을 봅니다</span></span><span class="go">›</span></button>
 </div>
@@ -244,7 +244,7 @@ tr.unc td{background:var(--warn-bg)}
 
 <!-- 관리자 화면 -->
 <section id="adm" hidden><div class="wrap page">
-<div class="seg atabs" id="aTabs"><button class="segb" data-v="st" aria-pressed="true">📊 확인 현황</button><button class="segb" data-v="new" aria-pressed="false">＋ 새 발주</button><button class="segb" data-v="set" aria-pressed="false">⚙️ 업체·기록</button></div>
+<div class="seg atabs" id="aTabs"><button class="segb" data-v="st" aria-pressed="true">확인 현황</button><button class="segb" data-v="new" aria-pressed="false">새 발주 등록</button><button class="segb" data-v="set" aria-pressed="false">업체·기록</button></div>
 <div class="av" id="av-st">
 <div class="bar1"><div class="small" id="aInfo"></div><button class="sm" id="aRefresh">새로고침</button></div>
 <div class="seg" id="aSeg"></div>
@@ -258,9 +258,9 @@ tr.unc td{background:var(--warn-bg)}
 <div class="step"><i>1</i>납품지시서 올리기 — 엑셀 또는 사진</div>
 <div class="drops">
 <label class="drop" id="nDrop"><input type="file" id="nFile" accept=".xlsx,.xls,.xlsm,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel">
-<span id="nDropTxt">📄 엑셀 파일 선택<br><span class="small">PC에서는 끌어다 놓아도 됩니다 · .xlsx / .xls</span></span></label>
+<span id="nDropTxt">엑셀 파일 선택<br><span class="small">PC에서는 끌어다 놓아도 됩니다 · .xlsx / .xls</span></span></label>
 <label class="drop ph" id="pDrop"><input type="file" id="pFile" accept="image/*" multiple>
-<span id="pDropTxt">📷 사진으로 올리기<br><span class="small">휴대폰으로 찍은 지시서 사진 · 여러 장 가능</span></span></label>
+<span id="pDropTxt">사진으로 올리기<br><span class="small">휴대폰으로 찍은 지시서 사진 · 여러 장 가능</span></span></label>
 </div>
 <div id="pBusy" class="busy" hidden><span class="spin"></span><span id="pBusyTxt">사진을 읽는 중… (30초~1분)</span></div>
 <div class="small" style="margin-top:8px">다수공급자 행만 자동으로 골라내고(부대조달·부대계약 제외), 종류와 날짜도 파일에서 읽습니다.</div>
@@ -279,7 +279,7 @@ tr.unc td{background:var(--warn-bg)}
 <div class="act"><button id="nClear" style="flex:0 1 110px">비우기</button><button class="pri" id="nSave">저장하고 업체에 공개</button></div>
 </div></div>
 <div class="av" id="av-set" hidden>
-<div class="card"><div class="sec-h"><h2>📜 접속·작업 기록</h2><button class="sm" id="lgRefresh">새로고침</button></div>
+<div class="card"><div class="sec-h"><h2>접속·작업 기록</h2><button class="sm" id="lgRefresh">새로고침</button></div>
 <div class="small" style="margin-bottom:10px">로그인, 앱 접속, 비밀번호 틀림·잠김, 업체 확인·이의, 발주 등록·수정·삭제, 비밀번호 초기화가 남습니다. 1년이 지난 기록은 자동으로 지워집니다.</div>
 <div class="row" style="margin-top:0">
 <select id="lgType" style="flex:0 1 130px"><option value="">전체</option><option value="vendor">납품업체</option><option value="admin">관리자</option></select>
@@ -297,7 +297,7 @@ tr.unc td{background:var(--warn-bg)}
 <div id="vendPins"></div>
 </div>
 
-<div class="card"><h2>👥 관리자 계정</h2>
+<div class="card"><h2>관리자 계정</h2>
 <div class="small" style="margin-bottom:10px">관리자마다 이름과 비밀번호를 따로 씁니다. 기록에 누가 했는지 남습니다. 추가·삭제·초기화는 총괄관리자만 할 수 있습니다.</div>
 <div id="admList"></div>
 <div id="admAdd" hidden><div class="row"><input id="admName" placeholder="새 관리자 이름 (예: 김중사)" autocomplete="off"><input id="admPin" type="password" inputmode="numeric" placeholder="비밀번호 6자리 이상" autocomplete="new-password"><button class="pri" id="admAddGo" style="flex:0 1 100px">추가</button></div></div>
@@ -310,6 +310,106 @@ tr.unc td{background:var(--warn-bg)}
 </div>
 </div></section>
 
+<style id="pro">
+/* 전문가용 테마: 남색 헤더, 절제된 색, 얇은 테두리, 밑줄 탭 */
+:root{--bg:light-dark(#f4f5f7,#0d1014);--card:light-dark(#fff,#161a20);--ink:light-dark(#101828,#eef1f5);--sub:light-dark(#475467,#b3bac4);--mut:light-dark(#667085,#858d98);
+ --line:light-dark(#e4e7ec,#2a2f37);--soft:light-dark(#f9fafb,#1c2027);--navy:#14284b;--navy2:#1f3a68;
+ --ok:#067647;--ok-bg:light-dark(#ecfdf3,#0f2a1d);--warn:#b54708;--warn-bg:light-dark(#fffaeb,#2d2210);--red:#b42318;--red-bg:light-dark(#fef3f2,#2c1615);
+ --adm:#1f3a68;--adm-bg:light-dark(#eef2f8,#1a2233);--vend:#067647;--r:10px;--sh:0 1px 2px rgba(16,24,40,.05)}
+body{font-size:15px;letter-spacing:-.005em}
+h1{font-weight:700}h2{font-size:15.5px;font-weight:700;letter-spacing:-.01em}h3{font-size:19px;font-weight:700}
+.card{border:1px solid var(--line);box-shadow:var(--sh);border-radius:var(--r);padding:20px}
+button{border-radius:8px;font-weight:600;min-height:44px}button.sm{border-radius:7px}
+button.pri{background:var(--navy);border-color:var(--navy);color:#fff}button.pri:hover{background:var(--navy2)}
+button.ok{background:var(--ok);border-color:var(--ok)}
+select,input,textarea{border-radius:8px;border-color:light-dark(#d0d5dd,#343a44)}
+select:focus,input:focus,textarea:focus{border-color:var(--navy2);box-shadow:0 0 0 3px light-dark(#dbe4f3,#24324d)}
+/* 헤더 */
+.appbar{background:var(--navy);border-bottom:0;backdrop-filter:none;-webkit-backdrop-filter:none;color:#fff}
+.appbar .wrap{min-height:58px}
+.logo{background:#fff;color:var(--navy);border-radius:7px;width:32px;height:32px;font-size:13px}
+.brand h1{font-size:16px;color:#fff}.brand .small{color:#b8c4d9;font-size:11.5px}
+.modebar{background:rgba(255,255,255,.12)!important;color:#fff!important;border-radius:6px;font-weight:600}
+.modebar.v::before{background:#4ade80}.modebar.a::before{background:#93c5fd}
+#btnOut{color:#dbe3f0}#btnOut:hover{background:rgba(255,255,255,.08)}
+/* 로그인 */
+.hero{text-align:left;margin:6px 0 18px}.hero h2{font-size:22px;font-weight:700}.hero .eyebrow{font-size:12.5px;font-weight:700;color:var(--navy2);margin-bottom:4px;letter-spacing:.02em}
+.role{border-radius:var(--r);border:1px solid var(--line);box-shadow:var(--sh);padding:16px}
+.role .ic{width:40px;height:40px;border-radius:8px}.role b{font-size:16px}
+.role:hover{border-color:var(--navy2)}
+.rolehead{font-size:17px;font-weight:700}
+.install{border-style:solid;background:var(--card);border-radius:var(--r)}
+.chosen{border-radius:8px;font-size:16px;font-weight:700;background:var(--ok-bg);border:1px solid light-dark(#abefc6,#1d4b33)}
+.pick button{border-radius:8px}
+/* 탭: 상단 관리자 메뉴는 밑줄형 */
+.seg.atabs{background:transparent;padding:0;gap:0;border-bottom:1px solid var(--line);border-radius:0;margin:-4px 0 16px}
+.seg.atabs .segb{border-radius:0;box-shadow:none;background:transparent;min-height:46px;border-bottom:2px solid transparent;color:var(--mut);font-size:14.5px}
+.seg.atabs .segb[aria-pressed=true]{color:var(--navy2);border-bottom-color:var(--navy2);background:transparent}
+.seg{background:light-dark(#eaecf0,#20252d);border-radius:9px;padding:3px}
+.segb{border-radius:7px;min-height:40px;font-size:14.5px;font-weight:600}
+.segb[aria-pressed=true]{box-shadow:0 1px 2px rgba(16,24,40,.1)}
+.segb .pend{background:var(--red);font-size:11px;padding:0 6px}
+.segb .cntb{font-size:13px}
+/* 날짜 필터 */
+.datebar button,.dpick{border-radius:7px;min-height:36px;font-size:13.5px}
+.datebar button[aria-pressed=true],.dpick.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.datebar .warnb{background:var(--warn-bg);border-color:light-dark(#fedf89,#5a4218)}
+/* 발주 카드 */
+.oc{border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);padding:12px 14px;width:200px;position:relative;overflow:hidden}
+.oc[aria-pressed=true]{border-color:var(--navy2);box-shadow:0 0 0 1px var(--navy2)}
+.oc b{font-size:14.5px;font-weight:700}
+.oc.ok{background:var(--ok-bg);color:var(--ink);border-color:light-dark(#abefc6,#1d4b33)}
+.oc.ok .meta,.oc.ok .small{color:var(--ok)}.oc.ok .bar{background:light-dark(#d1fadf,#1d4b33)}.oc.ok .bar i{background:var(--ok)}
+.oc.issue{background:var(--warn-bg);color:var(--ink);border-color:light-dark(#fedf89,#5a4218)}.oc.issue .meta{color:var(--warn)}
+.oc.ok[aria-pressed=true]{box-shadow:0 0 0 1px var(--ok);border-color:var(--ok)}.oc.issue[aria-pressed=true]{box-shadow:0 0 0 1px var(--warn);border-color:var(--warn)}
+.oc::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--red)}
+.oc.ok::before{background:var(--ok)}.oc.issue::before{background:var(--warn)}.oc.more::before{display:none}
+.oc.more{border-style:dashed;box-shadow:none}
+.bar{height:4px}
+/* 상태 배지 */
+.pill{border-radius:6px;font-size:12.5px;font-weight:700;padding:4px 10px}
+.pill.ok{background:var(--ok-bg);color:var(--ok);box-shadow:inset 0 0 0 1px light-dark(#abefc6,#1d4b33)}
+.pill.issue{background:var(--warn-bg);color:var(--warn);box-shadow:inset 0 0 0 1px light-dark(#fedf89,#5a4218)}
+.pill.none{background:var(--red-bg);color:var(--red);box-shadow:inset 0 0 0 1px light-dark(#fecdca,#55201c)}
+.pill.big{font-size:13.5px;padding:6px 12px}
+.catlabel{border-radius:5px;font-size:11.5px;padding:2px 8px;background:var(--adm-bg);color:var(--navy2)}
+.catlabel.m{background:light-dark(#f4f3ff,#221d38);color:light-dark(#5925dc,#b9a6ff)}
+.card.done{box-shadow:var(--sh);border-color:light-dark(#abefc6,#1d4b33);border-top:3px solid var(--ok)}
+.card.iss{box-shadow:var(--sh);border-color:light-dark(#fedf89,#5a4218);border-top:3px solid var(--warn)}
+.donebar{border-radius:8px;border:1px solid light-dark(#abefc6,#1d4b33);font-weight:600}
+.donebar.iss{border-color:light-dark(#fedf89,#5a4218)}
+.extra{border-radius:8px;background:var(--warn-bg);color:var(--warn);border:1px solid light-dark(#fedf89,#5a4218);font-weight:600}
+/* 숫자 요약 */
+.kpi{border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);padding:14px 16px;position:relative}
+.kpi .num{font-size:28px;font-weight:700}
+.kpi .small{font-weight:600;color:var(--mut);font-size:12.5px}
+.kpi::after{content:"";position:absolute;right:14px;top:16px;width:8px;height:8px;border-radius:50%}
+.kpi.k-ok::after{background:var(--ok)}.kpi.k-is::after{background:#f79009}.kpi.k-no::after{background:var(--red)}
+/* 업체별 현황 */
+.vi{background:var(--card);border:1px solid var(--line);border-left:3px solid var(--red);border-radius:8px;padding:10px 12px}
+.vi .s{font-size:12px}
+.vi.ok{background:var(--ok-bg);color:var(--ink);border-color:light-dark(#abefc6,#1d4b33);border-left-color:var(--ok)}
+.vi.ok .s,.vi.ok .small,.vi.ok .memo{color:var(--ok)}
+.vi.issue{background:var(--warn-bg);color:var(--ink);border-color:light-dark(#fedf89,#5a4218);border-left-color:var(--warn)}
+.vi.issue .s,.vi.issue .small,.vi.issue .memo{color:var(--warn)}
+.vf{border-radius:7px}.vf button{border-radius:6px}
+/* 표 */
+table{font-size:14px}
+th{background:var(--soft);color:var(--mut);font-size:12px;font-weight:600;border-bottom:1px solid var(--line)!important;border-radius:0!important}
+td{border-bottom:1px solid var(--line)}
+tbody tr:hover td{background:light-dark(#fcfcfd,#1a1e25)}
+tr.r-ok td{background:var(--ok-bg)}tr.r-issue td{background:var(--warn-bg)}
+td .pk{font-size:16px;font-weight:700}
+/* 기타 */
+.drop{border-radius:var(--r);border-color:light-dark(#b2c2dc,#2f3f5f);background:var(--adm-bg);color:var(--navy2)}
+.drop.ph{border-color:light-dark(#abefc6,#1d4b33)}
+.step i{background:var(--navy2);border-radius:6px}
+.legend i{border-radius:2px}
+.old{border-radius:var(--r)}
+.lg .who i{border-radius:5px}
+.foot{color:var(--mut);font-size:12px}
+@media(max-width:600px){.card{padding:16px}.oc{width:180px}}
+</style>
 <footer class="foot small">11사단 중앙조달 다수공급자계약 발주확인 · 업체는 자기 품목만 볼 수 있습니다</footer>
 
 <script>
@@ -356,7 +456,7 @@ async function loadLogs(){
     const fails=logs.filter(l=>!l.ok).length;
     $('lgSum').textContent=`${logs.length}건${fails?` · 실패·차단 ${fails}건`:''}${logs.length>=500?' (최근 500건까지 표시)':''}`;
     L.innerHTML=logs.length?logs.map(l=>{const d=new Date(l.at);const tm=`${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;const dv=[device(l.ua),l.ip].filter(Boolean).join(' · ');
-      return `<div class="lg ${l.ok?'':'bad'}"><span class="tm">${tm}</span><div><span class="who"><i class="${l.actor_type==='admin'?'a':'v'}">${l.actor_type==='admin'?'관리자':'업체'}</i>${esc(l.actor)}</span> <span class="act">${l.ok?'':'⚠ '}${esc(l.action)}</span></div>${l.detail?`<span class="dt">${esc(l.detail)}</span>`:''}${dv?`<span class="dv">${esc(dv)}</span>`:''}</div>`}).join(''):'<div class="empty">기록이 없습니다.</div>';
+      return `<div class="lg ${l.ok?'':'bad'}"><span class="tm">${tm}</span><div><span class="who"><i class="${l.actor_type==='admin'?'a':'v'}">${l.actor_type==='admin'?'관리자':'업체'}</i>${esc(l.actor)}</span> <span class="act">${l.ok?'':'실패 · '}${esc(l.action)}</span></div>${l.detail?`<span class="dt">${esc(l.detail)}</span>`:''}${dv?`<span class="dv">${esc(dv)}</span>`:''}</div>`}).join(''):'<div class="empty">기록이 없습니다.</div>';
   }catch(e){L.innerHTML=`<div class="empty">${esc(e.message)}</div>`}
 }
 let lgT;['lgType','lgDate','lgFail'].forEach(id=>$(id).onchange=loadLogs);$('lgWho').oninput=()=>{clearTimeout(lgT);lgT=setTimeout(loadLogs,400)};$('lgRefresh').onclick=loadLogs;
@@ -377,11 +477,11 @@ function renderPick(){
   if(!S.names.length){L.innerHTML='<div class="small">업체 목록을 불러오는 중…</div>';return}
   if(!q){L.innerHTML='<div class="small">업체명 일부를 입력하면 아래에 나옵니다. (등록 업체 '+S.names.length+'곳)</div>';return}
   const m=S.names.filter(n=>n.name.replace(/\s/g,'').includes(q));
-  L.innerHTML=m.length?m.slice(0,8).map(n=>`<button data-v="${esc(n.name)}">🏢 ${hl(n.name,q)}</button>`).join('')+(m.length>8?`<div class="small">${m.length-8}곳 더 있습니다. 글자를 더 입력해 주세요.</div>`:''):'<div class="small">찾는 업체가 없습니다. 이름을 다시 확인하거나, 이번 발주에 귀사 품목이 있는지 군지대대에 문의하세요.</div>';
+  L.innerHTML=m.length?m.slice(0,8).map(n=>`<button data-v="${esc(n.name)}">${hl(n.name,q)}</button>`).join('')+(m.length>8?`<div class="small">${m.length-8}곳 더 있습니다. 글자를 더 입력해 주세요.</div>`:''):'<div class="small">찾는 업체가 없습니다. 이름을 다시 확인하거나, 이번 발주에 귀사 품목이 있는지 군지대대에 문의하세요.</div>';
 }
 function pickVendor(v){
   $('lvName').value=v||'';$('lvFind').hidden=!!v;const c=$('lvChosen');c.hidden=!v;
-  if(v){c.innerHTML=`<span>🏢 ${esc(v)}</span><button class="sm" id="lvChange">바꾸기</button>`;$('lvChange').onclick=()=>{pickVendor('');$('lvSearch').value='';renderPick();$('lvSearch').focus()};setTimeout(()=>$('lvPin').focus(),30)}
+  if(v){c.innerHTML=`<span>${esc(v)}</span><button class="sm" id="lvChange">바꾸기</button>`;$('lvChange').onclick=()=>{pickVendor('');$('lvSearch').value='';renderPick();$('lvSearch').focus()};setTimeout(()=>$('lvPin').focus(),30)}
   nameHint();
 }
 $('lvSearch').oninput=renderPick;
@@ -412,7 +512,7 @@ $('lgGo').onclick=async()=>{
 $('btnOut').onclick=()=>{S.role=S.pin=null;ls.set('role',null);ls.set('pin',null);S.sel=null;show('login');setLg(null);loadNames()};
 
 // ---------- 납품지시서 / 월 정산 분류 ----------
-const CATS=[['daily','납품지시서','📋'],['monthly','월 정산','🗓️']];
+const CATS=[['daily','납품지시서',''],['monthly','월 정산','']];
 const catName=k=>k==='monthly'?'월 정산':'납품지시서';
 function catList(pendFn){
   const cur=S.orders.find(o=>o.id===S.sel);
@@ -439,8 +539,8 @@ function dailyFold(list,pendFn,p){
   const md=d=>+d.slice(5,7)+'/'+ +d.slice(8);
   bar.hidden=!list.length;
   bar.innerHTML=`<button data-d="" aria-pressed="${!D}">최근 2일${recent.length?` <span class="small">${recent.map(md).join('·')}</span>`:''}</button>
-    <label class="dpick ${picked?'on':''}">📅 <span>${picked?+D.slice(5,7)+'월 '+ +D.slice(8)+'일':'날짜 선택'}</span><input type="date" class="dpk" value="${picked?D:''}" min="${dates[dates.length-1]||''}" max="${dates[0]||''}"></label>
-    ${oldPend.length?`<button data-d="pend" class="warnb" aria-pressed="${D==='pend'}">⚠ ${p==='v'?'확인 안 한':'확인 안 끝난'} 지난 지시서 ${oldPend.length}건</button>`:''}`;
+    <label class="dpick ${picked?'on':''}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>${picked?+D.slice(5,7)+'월 '+ +D.slice(8)+'일':'날짜 선택'}</span><input type="date" class="dpk" value="${picked?D:''}" min="${dates[dates.length-1]||''}" max="${dates[0]||''}"></label>
+    ${oldPend.length?`<button data-d="pend" class="warnb" aria-pressed="${D==='pend'}">${p==='v'?'확인 안 한':'확인 안 끝난'} 지난 지시서 ${oldPend.length}건</button>`:''}`;
   let empty=false;
   if(picked&&!vis.length){empty=true;
     const near=dates.filter(d=>d<D).slice(0,1).concat(dates.filter(d=>d>D).slice(-1));
@@ -463,7 +563,7 @@ function oldPanel(el,old,statusTxt){
   el.hidden=false;el.innerHTML=Object.keys(g).sort().reverse().map(k=>`<h4>${+k.slice(0,4)}년 ${+k.slice(5,7)}월</h4>`+g[k].map(o=>`<button data-id="${esc(o.id)}" aria-pressed="${o.id===S.sel}"><span>${esc(o.date.slice(5))} · ${esc(o.title)}</span><span class="st">${statusTxt(o)}</span></button>`).join('')).join('');
 }
 const moreCard=n=>n?`<button class="oc more" data-more="1">${S.showOld?'지난 발주 접기 ‹':`지난 발주<br>${n}건 보기 ›`}</button>`:'';
-const catTag=o=>`<span class="catlabel ${o.kind==='monthly'?'m':''}">${o.kind==='monthly'?'🗓️ 월 정산':'📋 납품지시서'}</span>`;
+const catTag=o=>`<span class="catlabel ${o.kind==='monthly'?'m':''}">${o.kind==='monthly'?'월 정산':'납품지시서'}</span>`;
 
 // ---------- 업체 ----------
 async function vendorLoad(v,p){const r=await rpc('mas_vendor_data',{p_vendor:v,p_pin:p});S.orders=r.orders||[];if(!S.sel||!S.orders.find(o=>o.id===S.sel)){const pend=S.orders.find(o=>!o.confirm);S.sel=(pend||S.orders[0])?.id||null}}
@@ -484,7 +584,7 @@ function renderVendor(){
   const c=o.confirm;
   b.className='card'+(c?(c.status==='ok'?' done':' iss'):'');
   b.innerHTML=`<div class="ohead"><div>${catTag(o)}<div class="small">${esc(o.date)}${o.due?' · '+esc(o.due):''}</div><h3>${esc(o.title)}</h3></div>${stamp(c)}</div>
-  ${(o.extras||[]).map(e=>`<div class="extra">📦 추가 요청: ${esc(e.text)}</div>`).join('')}
+  ${(o.extras||[]).map(e=>`<div class="extra">추가 요청 · ${esc(e.text)}</div>`).join('')}
   <div style="margin-top:14px">${itemTable(o,o.items,false)}</div>
   ${c?`<div class="donebar ${c.status==='ok'?'':'iss'}">${c.status==='ok'?'✔ 수량 확인 완료':'! 이의 제기함'} · ${timeTxt(c.at)}${c.memo?' · '+esc(c.memo):''}</div>`:''}
   ${c?.status==='ok'?`<div class="redo"><button class="ghost sm" id="vRedo">내용 고치기 · 이의 제기 ›</button></div>`:''}
@@ -678,7 +778,7 @@ $('nKind').onchange=()=>{S.draft=[];renderDraft()};
 $('mAdd').onclick=()=>{const n=$('mName').value.trim(),v=$('mVendor').value.trim();if(!n||!v){$('nMsg').textContent='품목명과 업체는 꼭 넣어주세요.';return}
   S.draft.push($('nKind').value==='monthly'?{name:n,unit:'',vendor:v,pkg:numv($('mA').value),q1:numv($('mB').value),q2:numv($('mC').value)}:{name:n,unit:'',vendor:v,qty:numv($('mA').value),pkg:numv($('mB').value),code:$('mC').value.trim()});
   ['mName','mA','mB','mC'].forEach(i=>$(i).value='');renderDraft()};
-$('nClear').onclick=()=>{S.draft=[];$('pDropTxt').innerHTML='📷 사진으로 올리기';$('nDropTxt').innerHTML='여기를 눌러 엑셀 파일 선택';$('nMsg').textContent='';renderDraft()};
+$('nClear').onclick=()=>{S.draft=[];$('pDropTxt').innerHTML='사진으로 올리기';$('nDropTxt').innerHTML='여기를 눌러 엑셀 파일 선택';$('nMsg').textContent='';renderDraft()};
 $('nSave').onclick=async()=>{
   if(!S.draft.length){$('nMsg').textContent='저장할 품목이 없습니다.';return}
   const k=$('nKind').value,dt=$('nDate').value||today();
