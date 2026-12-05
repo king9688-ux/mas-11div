@@ -118,7 +118,7 @@ tr.r-ok td:first-child{box-shadow:inset 3px 0 0 var(--ok)}tr.r-issue td:first-ch
 <label id="lvPin2L" hidden>비밀번호 확인<input id="lvPin2" type="password" inputmode="numeric" autocomplete="new-password" placeholder="한 번 더 입력"></label>
 <div id="lvHint" class="small"></div>
 </div>
-<div id="lgAdmin" hidden><label>관리자 비밀번호<input id="laPin" type="password" inputmode="numeric" autocomplete="current-password"></label></div>
+<div id="lgAdmin" hidden><label>관리자 이름<input id="laName" autocomplete="username" placeholder="예: 홍길동 (처음엔 총괄관리자)"></label><label>비밀번호<input id="laPin" type="password" inputmode="numeric" autocomplete="current-password"></label></div>
 <div class="act"><button id="lgBack" style="flex:0 1 96px">뒤로</button><button class="pri" id="lgGo">들어가기</button></div>
 <div id="lgMsg" class="msg err"></div>
 </div>
@@ -176,6 +176,13 @@ details#newBox>summary{color:var(--adm)}
 .drop{border:1.5px dashed light-dark(#a9bcf5,#3a4d8f);border-radius:var(--r);padding:26px 14px;text-align:center;background:var(--adm-bg);cursor:pointer;display:block;font-weight:600;color:var(--adm);margin:0}
 .drop.on{border-style:solid}.drop input{display:none}.drop .small{font-weight:400}
 .foot{text-align:center;padding:24px 16px 32px}
+.loglist{max-height:560px;overflow:auto;border-top:1px solid var(--line)}
+.lg{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;padding:10px 2px;border-bottom:1px solid var(--line);font-size:14px}
+.lg .tm{font-variant-numeric:tabular-nums;color:var(--mut);font-size:12.5px;white-space:nowrap;padding-top:2px}
+.lg .who{font-weight:700}.lg .who i{font-style:normal;font-size:11.5px;font-weight:700;padding:1px 7px;border-radius:999px;margin-right:6px}
+.lg .who i.a{background:var(--adm-bg);color:var(--adm)}.lg .who i.v{background:var(--ok-bg);color:var(--ok)}
+.lg .act{margin:0;font-weight:600}.lg.bad .act{color:var(--red)}
+.lg .dt{color:var(--sub);font-size:13px;grid-column:2}.lg .dv{color:var(--mut);font-size:12px;grid-column:2}
 .datebar{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}
 .datebar button,.dpick{min-height:40px;border-radius:999px;font-size:14px;padding:0 14px;border:1px solid var(--line);background:var(--card);font-weight:600;display:inline-flex;align-items:center;gap:6px;color:var(--sub);cursor:pointer}
 .datebar button[aria-pressed=true],.dpick.on{background:var(--ink);border-color:var(--ink);color:var(--card)}
@@ -237,7 +244,7 @@ tr.unc td{background:var(--warn-bg)}
 
 <!-- 관리자 화면 -->
 <section id="adm" hidden><div class="wrap page">
-<div class="seg atabs" id="aTabs"><button class="segb" data-v="st" aria-pressed="true">📊 확인 현황</button><button class="segb" data-v="new" aria-pressed="false">＋ 새 발주</button><button class="segb" data-v="set" aria-pressed="false">⚙️ 업체·설정</button></div>
+<div class="seg atabs" id="aTabs"><button class="segb" data-v="st" aria-pressed="true">📊 확인 현황</button><button class="segb" data-v="new" aria-pressed="false">＋ 새 발주</button><button class="segb" data-v="set" aria-pressed="false">⚙️ 업체·기록</button></div>
 <div class="av" id="av-st">
 <div class="bar1"><div class="small" id="aInfo"></div><button class="sm" id="aRefresh">새로고침</button></div>
 <div class="seg" id="aSeg"></div>
@@ -272,6 +279,17 @@ tr.unc td{background:var(--warn-bg)}
 <div class="act"><button id="nClear" style="flex:0 1 110px">비우기</button><button class="pri" id="nSave">저장하고 업체에 공개</button></div>
 </div></div>
 <div class="av" id="av-set" hidden>
+<div class="card"><div class="sec-h"><h2>📜 접속·작업 기록</h2><button class="sm" id="lgRefresh">새로고침</button></div>
+<div class="small" style="margin-bottom:10px">로그인, 앱 접속, 비밀번호 틀림·잠김, 업체 확인·이의, 발주 등록·수정·삭제, 비밀번호 초기화가 남습니다. 1년이 지난 기록은 자동으로 지워집니다.</div>
+<div class="row" style="margin-top:0">
+<select id="lgType" style="flex:0 1 130px"><option value="">전체</option><option value="vendor">납품업체</option><option value="admin">관리자</option></select>
+<input id="lgWho" placeholder="업체명 검색" autocomplete="off">
+<input type="date" id="lgDate" style="flex:0 1 160px">
+</div>
+<label class="small" style="display:flex;align-items:center;gap:6px;margin:4px 0 8px;font-weight:600"><input type="checkbox" id="lgFail" style="width:auto;min-height:0"> 실패·차단만 보기</label>
+<div id="lgSum" class="small" style="margin-bottom:6px"></div>
+<div id="lgList" class="loglist"></div>
+</div>
 
 <div class="card"><h2>업체 비밀번호 관리</h2>
 <div class="small" style="margin-bottom:10px">업체는 처음 들어올 때 스스로 비밀번호를 정합니다. 잊어버렸거나 10회 틀려 잠기면 초기화하세요.</div>
@@ -279,7 +297,13 @@ tr.unc td{background:var(--warn-bg)}
 <div id="vendPins"></div>
 </div>
 
-<details class="card"><summary>관리자 비밀번호 바꾸기</summary><div class="in">
+<div class="card"><h2>👥 관리자 계정</h2>
+<div class="small" style="margin-bottom:10px">관리자마다 이름과 비밀번호를 따로 씁니다. 기록에 누가 했는지 남습니다. 추가·삭제·초기화는 총괄관리자만 할 수 있습니다.</div>
+<div id="admList"></div>
+<div id="admAdd" hidden><div class="row"><input id="admName" placeholder="새 관리자 이름 (예: 김중사)" autocomplete="off"><input id="admPin" type="password" inputmode="numeric" placeholder="비밀번호 6자리 이상" autocomplete="new-password"><button class="pri" id="admAddGo" style="flex:0 1 100px">추가</button></div></div>
+<div id="admMsg" class="msg"></div>
+</div>
+<details class="card"><summary>내 비밀번호 바꾸기</summary><div class="in">
 <label style="margin-top:0">새 비밀번호(6자리 이상)<input id="newPin" type="password" inputmode="numeric" autocomplete="new-password"></label>
 <div class="act"><button class="pri" id="chPin">바꾸기</button></div><div id="pinMsg" class="msg"></div>
 </div></details>
@@ -320,12 +344,30 @@ function itemTable(o,items,showVendor,stf){
 }
 const stamp=c=>!c?'<span class="pill none big">미확인</span>':c.status==='ok'?'<span class="pill ok big">✔ 확인완료</span>':'<span class="pill issue big">! 이의있음</span>';
 
+// ---------- 접속 기록 ----------
+function logLogin(role,v,p,kind){rpc('mas_log_login',{p_role:role,p_vendor:v||'',p_pin:p,p_kind:kind}).catch(()=>{});try{sessionStorage.setItem('logged','1')}catch(e){}}
+function logOpen(role,v,p){let done=false;try{done=sessionStorage.getItem('logged')==='1'}catch(e){}if(!done)logLogin(role,v,p,'open')}
+function device(ua){ua=String(ua||'');if(!ua)return'';const m=/iPhone|iPad/.test(ua)?'아이폰':/Android/.test(ua)?'안드로이드':/Windows/.test(ua)?'윈도우 PC':/Macintosh/.test(ua)?'맥':'';
+  const b=/KAKAOTALK/i.test(ua)?'카카오톡':/SamsungBrowser/.test(ua)?'삼성 인터넷':/NAVER/.test(ua)?'네이버앱':/Edg\//.test(ua)?'엣지':/CriOS|Chrome\//.test(ua)?'크롬':/Safari\//.test(ua)?'사파리':/Firefox/.test(ua)?'파이어폭스':'';return [m,b].filter(Boolean).join(' · ')}
+async function loadLogs(){
+  const L=$('lgList');L.innerHTML='<div class="empty">불러오는 중…</div>';
+  try{const r=await rpc('mas_admin_logs',{p_pin:S.pin,p_type:$('lgType').value,p_actor:$('lgWho').value.trim(),p_date:$('lgDate').value||null,p_limit:500});
+    let logs=r.logs||[];if($('lgFail').checked)logs=logs.filter(l=>!l.ok);
+    const fails=logs.filter(l=>!l.ok).length;
+    $('lgSum').textContent=`${logs.length}건${fails?` · 실패·차단 ${fails}건`:''}${logs.length>=500?' (최근 500건까지 표시)':''}`;
+    L.innerHTML=logs.length?logs.map(l=>{const d=new Date(l.at);const tm=`${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;const dv=[device(l.ua),l.ip].filter(Boolean).join(' · ');
+      return `<div class="lg ${l.ok?'':'bad'}"><span class="tm">${tm}</span><div><span class="who"><i class="${l.actor_type==='admin'?'a':'v'}">${l.actor_type==='admin'?'관리자':'업체'}</i>${esc(l.actor)}</span> <span class="act">${l.ok?'':'⚠ '}${esc(l.action)}</span></div>${l.detail?`<span class="dt">${esc(l.detail)}</span>`:''}${dv?`<span class="dv">${esc(dv)}</span>`:''}</div>`}).join(''):'<div class="empty">기록이 없습니다.</div>';
+  }catch(e){L.innerHTML=`<div class="empty">${esc(e.message)}</div>`}
+}
+let lgT;['lgType','lgDate','lgFail'].forEach(id=>$(id).onchange=loadLogs);$('lgWho').oninput=()=>{clearTimeout(lgT);lgT=setTimeout(loadLogs,400)};$('lgRefresh').onclick=loadLogs;
+
 // ---------- 로그인 ----------
 let lgMode=null;
 function setLg(m){lgMode=m;$('roleBox').hidden=!!m;$('lgForm').hidden=!m;$('lgMsg').textContent='';if(!m)return;
   const h=$('lgHead'),col=m==='vendor'?'var(--vend)':'var(--adm)';h.innerHTML=`<i style="background:${col}"></i>${m==='vendor'?'납품업체 로그인':'군지대대(관리자) 로그인'}`;h.style.background=col;
   $('lgVendor').hidden=m!=='vendor';$('lgAdmin').hidden=m!=='admin';h.style.background='';$('lgGo').style.background=col;$('lgGo').style.borderColor=col;
-  setTimeout(()=>(m==='vendor'?($('lvName').value?$('lvPin'):$('lvSearch')):$('laPin')).focus(),50)}
+  if(m==='admin'&&!$('laName').value)$('laName').value=ls.get('aname')||'';
+  setTimeout(()=>(m==='vendor'?($('lvName').value?$('lvPin'):$('lvSearch')):($('laName').value?$('laPin'):$('laName'))).focus(),50)}
 $('lgV').onclick=()=>setLg('vendor');$('lgA').onclick=()=>setLg('admin');$('lgBack').onclick=()=>setLg(null);
 addEventListener('keydown',e=>{if(e.key!=='Enter'||$('login').hidden||$('lgForm').hidden)return;if(document.activeElement===$('lvSearch')){const f=$('lvList').querySelector('[data-v]');if(f){e.preventDefault();f.click()}return}$('lgGo').click()});
 function nameHint(){const n=S.names.find(x=>x.name===$('lvName').value);const first=n&&!n.has_pin;$('lvPin2L').hidden=!first;$('lvHint').textContent=first?'처음 접속입니다. 앞으로 쓸 비밀번호(숫자 4자리 이상)를 정해 두 번 입력하세요.':''}
@@ -356,11 +398,14 @@ $('lgGo').onclick=async()=>{
     if(!v){m.textContent='업체명을 입력하고 목록에서 고르세요.';$('lvSearch').focus();return}
     if(!/^\d{4,}$/.test(p)){m.textContent='비밀번호는 숫자 4자리 이상입니다.';return}
     if(!$('lvPin2L').hidden&&p!==$('lvPin2').value.trim()){m.textContent='두 비밀번호가 다릅니다.';return}
-    try{await vendorLoad(v,p);S.role='vendor';S.vendor=v;S.pin=p;ls.set('role','vendor');ls.set('vendor',v);ls.set('pin',p);$('lvPin').value=$('lvPin2').value='';startVendor()}
+    try{await vendorLoad(v,p);logLogin('vendor',v,p,'login');S.role='vendor';S.vendor=v;S.pin=p;ls.set('role','vendor');ls.set('vendor',v);ls.set('pin',p);$('lvPin').value=$('lvPin2').value='';startVendor()}
     catch(e){m.textContent=e.message}
   }else{
-    const p=$('laPin').value.trim();
-    try{await adminLoad(p);S.role='admin';S.pin=p;ls.set('role','admin');ls.set('pin',p);$('laPin').value='';startAdmin()}
+    const nm=$('laName').value.trim(),pw=$('laPin').value.trim();
+    if(!nm){m.textContent='관리자 이름을 입력하세요.';$('laName').focus();return}
+    if(!pw){m.textContent='비밀번호를 입력하세요.';return}
+    const p=nm+'|'+pw;
+    try{await adminLoad(p);logLogin('admin','',p,'login');S.role='admin';S.pin=p;ls.set('role','admin');ls.set('pin',p);ls.set('aname',nm);$('laPin').value='';startAdmin()}
     catch(e){m.textContent=e.message}
   }
 };
@@ -463,8 +508,8 @@ $('vOld').onclick=e=>{const b=e.target.closest('[data-id]');if(b){S.sel=b.datase
 $('vRefresh').onclick=async()=>{try{await vendorLoad(S.vendor,S.pin);renderVendor()}catch(e){$('vInfo').textContent=e.message}};
 
 // ---------- 관리자 ----------
-async function adminLoad(p){const r=await rpc('mas_admin_data',{p_pin:p});S.orders=r.orders||[];S.vendors=r.vendors||[];S.confirms={};for(const c of r.confirms||[])S.confirms[c.order_id+'|'+c.vendor]=c;if(!S.sel||!S.orders.find(o=>o.id===S.sel))S.sel=S.orders[0]?.id||null}
-function startAdmin(){show('adm');$('who').textContent='관리자 모드 · 군지대대';renderAdmin()}
+async function adminLoad(p){const r=await rpc('mas_admin_data',{p_pin:p});S.orders=r.orders||[];S.vendors=r.vendors||[];S.me=r.me||{};S.confirms={};for(const c of r.confirms||[])S.confirms[c.order_id+'|'+c.vendor]=c;if(!S.sel||!S.orders.find(o=>o.id===S.sel))S.sel=S.orders[0]?.id||null}
+function startAdmin(){show('adm');$('who').textContent='관리자 · '+(S.me?.name||'군지대대');renderAdmin()}
 const vendorsOf=o=>[...new Set((o?.items||[]).map(i=>i.vendor).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ko'));
 const conf=(o,v)=>S.confirms[o.id+'|'+v];
 function renderAdmin(){
@@ -513,11 +558,24 @@ segClick($('aSeg'),()=>renderAdmin(),o=>vendorsOf(o).some(v=>conf(o,v)?.status!=
 dateBarEvents('a',()=>renderAdmin());
 $('aOrders').onclick=e=>{const b=e.target.closest('.oc');if(!b)return;if(b.dataset.more){S.showOld=!S.showOld;renderAdmin();return}S.sel=S.aUserSel=b.dataset.id;renderAdmin()};
 $('aOld').onclick=e=>{const b=e.target.closest('[data-id]');if(b){S.sel=b.dataset.id;renderAdmin();$('aBody').scrollIntoView({behavior:'smooth'})}};
-function aTab(v){for(const b of $('aTabs').querySelectorAll('.segb'))b.setAttribute('aria-pressed',b.dataset.v===v);for(const x of['st','new','set'])$('av-'+x).hidden=x!==v;S.atab=v;scrollTo({top:0})}
+function aTab(v){for(const b of $('aTabs').querySelectorAll('.segb'))b.setAttribute('aria-pressed',b.dataset.v===v);for(const x of['st','new','set'])$('av-'+x).hidden=x!==v;S.atab=v;if(v==='set'){loadLogs();loadAdmins()}scrollTo({top:0})}
 $('aTabs').onclick=e=>{const b=e.target.closest('.segb');if(b)aTab(b.dataset.v)};
 $('pinQ').oninput=()=>{const q=$('pinQ').value.replace(/\s/g,'');for(const tr of $('vendPins').querySelectorAll('tbody tr'))tr.hidden=!!q&&!tr.dataset.v.replace(/\s/g,'').includes(q)};
 $('aRefresh').onclick=async()=>{try{await adminLoad(S.pin);renderAdmin()}catch(e){$('aInfo').textContent=e.message}};
-$('chPin').onclick=async()=>{const p=$('newPin').value.trim();try{await rpc('mas_admin_change_pin',{p_pin:S.pin,p_new:p});S.pin=p;ls.set('pin',p);$('newPin').value='';$('pinMsg').textContent='바꿨습니다. 다른 담당자에게도 알려주세요.'}catch(e){$('pinMsg').textContent=e.message}};
+$('chPin').onclick=async()=>{const p=$('newPin').value.trim();try{await rpc('mas_admin_change_pin',{p_pin:S.pin,p_new:p});S.pin=(S.me?.name||'총괄관리자')+'|'+p;ls.set('pin',S.pin);$('newPin').value='';$('pinMsg').textContent='바꿨습니다. 다음 로그인부터 새 비밀번호를 쓰세요.'}catch(e){$('pinMsg').textContent=e.message}};
+// 관리자 계정 (여러 명)
+async function loadAdmins(op,name,pin){
+  const box=$('admList'),m=$('admMsg');m.textContent='';
+  try{const r=await rpc('mas_admin_accounts',{p_pin:S.pin,p_op:op||'list',p_name:name||'',p_newpin:pin||''});
+    const owner=S.me?.role==='owner';$('admAdd').hidden=!owner;
+    box.innerHTML=`<table><tbody>${(r.admins||[]).map(a=>`<tr><td><b>${esc(a.name)}</b>${a.role==='owner'?' <span class="pill ok" style="padding:2px 8px;font-size:11.5px">총괄</span>':''}${a.name===S.me?.name?' <span class="small">(나)</span>':''}${a.locked?' <span class="pill none" style="padding:2px 8px;font-size:11.5px">잠김</span>':''}</td><td style="text-align:right;white-space:nowrap">${owner&&a.name!==S.me?.name?`<button class="sm" data-rp="${esc(a.name)}">비밀번호 초기화</button>${a.role!=='owner'?` <button class="sm red" data-rm="${esc(a.name)}">삭제</button>`:''}`:''}</td></tr>`).join('')}</tbody></table>`;
+    if(op&&op!=='list')m.textContent=op==='add'?'추가했습니다. 이름과 비밀번호를 그분께 알려 주세요.':op==='remove'?'삭제했습니다.':'비밀번호를 바꿨습니다. 새 비밀번호를 그분께 알려 주세요.';
+  }catch(e){m.textContent=e.message}
+}
+$('admList').onclick=e=>{const rp=e.target.closest('[data-rp]'),rm=e.target.closest('[data-rm]');
+  if(rm){if(rm.dataset.arm){loadAdmins('remove',rm.dataset.rm)}else{rm.dataset.arm=1;rm.textContent='한 번 더 누르면 삭제'}}
+  if(rp){const td=rp.parentNode;td.innerHTML=`<span style="display:inline-flex;gap:6px"><input class="ed" type="password" inputmode="numeric" placeholder="새 비밀번호 6자리+" style="width:150px"><button class="sm pri">저장</button></span>`;const i=td.querySelector('input');i.focus();td.querySelector('button').onclick=()=>loadAdmins('reset',rp.dataset.rp,i.value.trim())}};
+$('admAddGo').onclick=()=>{loadAdmins('add',$('admName').value.trim(),$('admPin').value.trim()).then(()=>{if(/추가/.test($('admMsg').textContent)){$('admName').value='';$('admPin').value=''}})};
 
 // 새 발주
 // ---- 엑셀 납품지시서 읽기 ----
@@ -645,8 +703,8 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState!==
 async function boot(){
   $('boot').hidden=false;$('boot').innerHTML='불러오는 중…';
   try{
-    if(S.role==='vendor'&&S.vendor&&S.pin){try{await vendorLoad(S.vendor,S.pin);startVendor();return}catch(e){if(e.net)throw e}}
-    if(S.role==='admin'&&S.pin){try{await adminLoad(S.pin);startAdmin();return}catch(e){if(e.net)throw e}}
+    if(S.role==='vendor'&&S.vendor&&S.pin){try{await vendorLoad(S.vendor,S.pin);logOpen('vendor',S.vendor,S.pin);startVendor();return}catch(e){if(e.net)throw e}}
+    if(S.role==='admin'&&S.pin){try{await adminLoad(S.pin);logOpen('admin','',S.pin);startAdmin();return}catch(e){if(e.net)throw e}}
     show('login');setLg(location.hash==='#admin'?'admin':null);loadNames();
   }catch(e){
     $('boot').innerHTML='<b>서버에 연결하지 못했습니다.</b><br><span class="small">와이파이·데이터 연결을 확인한 뒤 다시 눌러 주세요. 회사·부대 인터넷에서는 막혀 있을 수 있습니다.</span><div class="act" style="max-width:260px;margin:14px auto 0"><button class="pri" id="bootRetry">다시 시도</button></div>';
