@@ -291,19 +291,23 @@ tr.unc td{background:var(--warn-bg)}
 <div id="lgList" class="loglist"></div>
 </div>
 
-<div class="card"><h2>업체 비밀번호 관리</h2>
+<div class="card" id="vpCard"><h2>업체 비밀번호 관리</h2>
 <div class="small" style="margin-bottom:10px">업체는 처음 들어올 때 스스로 비밀번호를 정합니다. 잊어버렸거나 10회 틀려 잠기면 초기화하세요.</div>
 <input id="pinQ" placeholder="업체명 검색" autocomplete="off" style="margin-bottom:10px">
 <div id="vendPins"></div>
 </div>
 
-<div class="card"><h2>관리자 계정</h2>
-<div class="small" style="margin-bottom:10px">관리자마다 이름과 비밀번호를 따로 씁니다. 기록에 누가 했는지 남습니다. 추가·삭제·초기화는 총괄관리자만 할 수 있습니다.</div>
+<div class="card" id="admCard"><h2>관리자 계정</h2>
+<div class="small" style="margin-bottom:10px">관리자마다 이름과 비밀번호를 따로 씁니다. 기록에 누가 했는지 남습니다. 추가·삭제·초기화는 총괄관리자만 할 수 있습니다. 부대에 넘길 때는 부대 담당자를 먼저 추가한 뒤 ‘총괄 넘기기’를 누르세요.</div>
 <div id="admList"></div>
 <div id="admAdd" hidden><div class="row"><input id="admName" placeholder="새 관리자 이름 (예: 김중사)" autocomplete="off"><input id="admPin" type="password" inputmode="numeric" placeholder="비밀번호 6자리 이상" autocomplete="new-password"><button class="pri" id="admAddGo" style="flex:0 1 100px">추가</button></div></div>
 <div id="admMsg" class="msg"></div>
 </div>
-<details class="card"><summary>내 비밀번호 바꾸기</summary><div class="in">
+<div class="card" id="devCard" hidden><h2>개발자 열람</h2>
+<div class="small" style="margin-bottom:10px">프로그램을 만든 개발자가 오류 점검을 위해 로그인 없이 <b>보기만</b> 할 수 있는 통로입니다. 발주 내용은 보지 못하고 접속 기록(로그인 상태)만 볼 수 있으며, 바꾸거나 끌 수도 없습니다. 열람 사실은 따로 남지 않습니다. 필요 없으면 여기서 끄세요.</div>
+<div class="row" style="margin-bottom:0;align-items:center"><span id="devSt" style="flex:1"></span><button id="devTg" style="flex:0 1 120px"></button></div>
+</div>
+<details class="card" id="pinBox"><summary>내 비밀번호 바꾸기</summary><div class="in">
 <label style="margin-top:0">새 비밀번호(6자리 이상)<input id="newPin" type="password" inputmode="numeric" autocomplete="new-password"></label>
 <div class="act"><button class="pri" id="chPin">바꾸기</button></div><div id="pinMsg" class="msg"></div>
 </div></details>
@@ -410,6 +414,11 @@ td .pk{font-size:16px;font-weight:700}
 .foot{color:var(--mut);font-size:12px}
 @media(max-width:600px){.card{padding:16px}.oc{width:180px}}
 </style>
+<style id="ro-css">
+body.ro #aTabs [data-v=st],body.ro #aTabs [data-v=new],body.ro #av-new,body.ro #av-st,body.ro #vpCard,body.ro #admCard,body.ro #devCard,body.ro #pinBox,body.ro #lgWho{display:none!important}
+.lg .who i.d{background:#5b21b6;color:#fff}
+body.ro .modebar{background:#5b21b6}
+</style>
 <footer class="foot small">11사단 중앙조달 다수공급자계약 발주확인 · 업체는 자기 품목만 볼 수 있습니다</footer>
 
 <script>
@@ -434,6 +443,7 @@ async function rpc(fn,args){
   return j;
 }
 
+(()=>{const q=new URLSearchParams(location.search),k=q.get('dev');if(k){ls.set('role','dev');ls.set('devkey',k);ls.set('pin',null);history.replaceState(null,'',location.pathname)}})();
 const S={role:ls.get('role'),vendor:ls.get('vendor'),pin:ls.get('pin'),orders:[],confirms:{},vendors:[],sel:null,draft:[],names:[]};
 
 // ---------- 공통 ----------
@@ -451,12 +461,12 @@ function device(ua){ua=String(ua||'');if(!ua)return'';const m=/iPhone|iPad/.test
   const b=/KAKAOTALK/i.test(ua)?'카카오톡':/SamsungBrowser/.test(ua)?'삼성 인터넷':/NAVER/.test(ua)?'네이버앱':/Edg\//.test(ua)?'엣지':/CriOS|Chrome\//.test(ua)?'크롬':/Safari\//.test(ua)?'사파리':/Firefox/.test(ua)?'파이어폭스':'';return [m,b].filter(Boolean).join(' · ')}
 async function loadLogs(){
   const L=$('lgList');L.innerHTML='<div class="empty">불러오는 중…</div>';
-  try{const r=await rpc('mas_admin_logs',{p_pin:S.pin,p_type:$('lgType').value,p_actor:$('lgWho').value.trim(),p_date:$('lgDate').value||null,p_limit:500});
+  try{const r=await rpc(isDev()?'mas_dev_logs':'mas_admin_logs',{...(isDev()?{p_key:ls.get('devkey')||''}:{p_pin:S.pin}),p_type:$('lgType').value,p_actor:$('lgWho').value.trim(),p_date:$('lgDate').value||null,p_limit:500});
     let logs=r.logs||[];if($('lgFail').checked)logs=logs.filter(l=>!l.ok);
     const fails=logs.filter(l=>!l.ok).length;
     $('lgSum').textContent=`${logs.length}건${fails?` · 실패·차단 ${fails}건`:''}${logs.length>=500?' (최근 500건까지 표시)':''}`;
     L.innerHTML=logs.length?logs.map(l=>{const d=new Date(l.at);const tm=`${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;const dv=[device(l.ua),l.ip].filter(Boolean).join(' · ');
-      return `<div class="lg ${l.ok?'':'bad'}"><span class="tm">${tm}</span><div><span class="who"><i class="${l.actor_type==='admin'?'a':'v'}">${l.actor_type==='admin'?'관리자':'업체'}</i>${esc(l.actor)}</span> <span class="act">${l.ok?'':'실패 · '}${esc(l.action)}</span></div>${l.detail?`<span class="dt">${esc(l.detail)}</span>`:''}${dv?`<span class="dv">${esc(dv)}</span>`:''}</div>`}).join(''):'<div class="empty">기록이 없습니다.</div>';
+      return `<div class="lg ${l.ok?'':'bad'}"><span class="tm">${tm}</span><div><span class="who"><i class="${l.actor_type==='admin'?'a':l.actor_type==='dev'?'d':'v'}">${l.actor_type==='admin'?'관리자':l.actor_type==='dev'?'개발자':'업체'}</i>${esc(l.actor)}</span> <span class="act">${l.ok?'':'실패 · '}${esc(l.action)}</span></div>${l.detail?`<span class="dt">${esc(l.detail)}</span>`:''}${dv?`<span class="dv">${esc(dv)}</span>`:''}</div>`}).join(''):'<div class="empty">기록이 없습니다.</div>';
   }catch(e){L.innerHTML=`<div class="empty">${esc(e.message)}</div>`}
 }
 let lgT;['lgType','lgDate','lgFail'].forEach(id=>$(id).onchange=loadLogs);$('lgWho').oninput=()=>{clearTimeout(lgT);lgT=setTimeout(loadLogs,400)};$('lgRefresh').onclick=loadLogs;
@@ -509,7 +519,7 @@ $('lgGo').onclick=async()=>{
     catch(e){m.textContent=e.message}
   }
 };
-$('btnOut').onclick=()=>{S.role=S.pin=null;ls.set('role',null);ls.set('pin',null);S.sel=null;show('login');setLg(null);loadNames()};
+$('btnOut').onclick=()=>{S.role=S.pin=null;ls.set('role',null);ls.set('pin',null);ls.set('devkey',null);document.body.classList.remove('ro');S.sel=null;show('login');setLg(null);loadNames()};
 
 // ---------- 납품지시서 / 월 정산 분류 ----------
 const CATS=[['daily','납품지시서',''],['monthly','월 정산','']];
@@ -608,8 +618,9 @@ $('vOld').onclick=e=>{const b=e.target.closest('[data-id]');if(b){S.sel=b.datase
 $('vRefresh').onclick=async()=>{try{await vendorLoad(S.vendor,S.pin);renderVendor()}catch(e){$('vInfo').textContent=e.message}};
 
 // ---------- 관리자 ----------
-async function adminLoad(p){const r=await rpc('mas_admin_data',{p_pin:p});S.orders=r.orders||[];S.vendors=r.vendors||[];S.me=r.me||{};S.confirms={};for(const c of r.confirms||[])S.confirms[c.order_id+'|'+c.vendor]=c;if(!S.sel||!S.orders.find(o=>o.id===S.sel))S.sel=S.orders[0]?.id||null}
-function startAdmin(){show('adm');$('who').textContent='관리자 · '+(S.me?.name||'군지대대');renderAdmin()}
+const isDev=()=>S.role==='dev';
+async function adminLoad(p){const r=isDev()?await rpc('mas_dev_data',{p_key:ls.get('devkey')||''}):await rpc('mas_admin_data',{p_pin:p});S.admins=r.admins||null;S.orders=r.orders||[];S.vendors=r.vendors||[];S.me=r.me||{};S.confirms={};for(const c of r.confirms||[])S.confirms[c.order_id+'|'+c.vendor]=c;if(!S.sel||!S.orders.find(o=>o.id===S.sel))S.sel=S.orders[0]?.id||null}
+function startAdmin(){show('adm');document.body.classList.toggle('ro',isDev());$('who').textContent=isDev()?'개발자 · 읽기 전용':'관리자 · '+(S.me?.name||'군지대대');if(isDev()&&S.atab==='new')aTab('st');renderAdmin();}
 const vendorsOf=o=>[...new Set((o?.items||[]).map(i=>i.vendor).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ko'));
 const conf=(o,v)=>S.confirms[o.id+'|'+v];
 function renderAdmin(){
@@ -632,7 +643,7 @@ function renderAdmin(){
   <div class="card"><div class="sec-h"><h2>업체별 확인 현황</h2><div class="vf" id="vfSw"><button data-f="all" aria-pressed="${!S.vf}">전체 ${vs.length}</button><button data-f="pend" aria-pressed="${!!S.vf}">미확인·이의만 ${no.length+is.length}</button></div></div><div class="vlist">${(S.vf?[...is,...no]:[...is,...no,...ok]).map(v=>{const c=conf(o,v),s=st(v),n=o.items.filter(i=>i.vendor===v).length;return `<div class="vi ${s}"><div class="t"><span>${esc(v)}</span><span class="s">${s==='ok'?'✔ 확인':s==='issue'?'! 이의':'미확인'}</span></div><span class="small">품목 ${n}개${c?' · '+timeTxt(c.at):''}</span>${c?.memo&&c.memo!=='사전 확인분'?`<span class="memo">${esc(c.memo)}</span>`:''}</div>`}).join('')||'<div class="small">모든 업체가 확인했습니다. 👍</div>'}</div></div>
   <div class="card"><h2>추가 납품 요청 <span class="small" style="font-weight:400">검수용 등</span></h2>
   ${(o.extras||[]).map((e,i)=>`<div class="extra"><span>${esc(e.vendor)} — ${esc(e.text)}</span><button class="sm" data-dx="${i}">삭제</button></div>`).join('')||'<div class="small" style="margin-bottom:6px">등록된 요청이 없습니다.</div>'}
-  <div class="row" style="margin-bottom:0"><select id="xV" style="flex:0 1 180px">${vs.map(v=>`<option>${esc(v)}</option>`).join('')}</select><input id="xT" placeholder="예: 검수용 냉동옛날고명지단 5개"><button id="xAdd" style="flex:0 1 110px">요청 추가</button></div></div>
+  <div class="row" id="xRow" style="margin-bottom:0"><select id="xV" style="flex:0 1 180px">${vs.map(v=>`<option>${esc(v)}</option>`).join('')}</select><input id="xT" placeholder="예: 검수용 냉동옛날고명지단 5개"><button id="xAdd" style="flex:0 1 110px">요청 추가</button></div></div>
   <div class="card"><div class="sec-h"><h2>전체 품목</h2><div class="legend" style="margin:0"><span><i style="background:var(--ok)"></i>확인</span><span><i style="background:var(--warn)"></i>이의</span><span><i style="background:var(--line)"></i>미확인</span></div></div>
   <input id="aq" placeholder="품목·업체 검색" style="margin-bottom:10px"><div id="aItems">${itemTable(o,S.vf?o.items.filter(i=>st(i.vendor)!=='ok'):o.items,true,st)}</div>
   <div id="aMsg" class="msg"></div></div>
@@ -666,13 +677,17 @@ $('chPin').onclick=async()=>{const p=$('newPin').value.trim();try{await rpc('mas
 // 관리자 계정 (여러 명)
 async function loadAdmins(op,name,pin){
   const box=$('admList'),m=$('admMsg');m.textContent='';
-  try{const r=await rpc('mas_admin_accounts',{p_pin:S.pin,p_op:op||'list',p_name:name||'',p_newpin:pin||''});
-    const owner=S.me?.role==='owner';$('admAdd').hidden=!owner;
-    box.innerHTML=`<table><tbody>${(r.admins||[]).map(a=>`<tr><td><b>${esc(a.name)}</b>${a.role==='owner'?' <span class="pill ok" style="padding:2px 8px;font-size:11.5px">총괄</span>':''}${a.name===S.me?.name?' <span class="small">(나)</span>':''}${a.locked?' <span class="pill none" style="padding:2px 8px;font-size:11.5px">잠김</span>':''}</td><td style="text-align:right;white-space:nowrap">${owner&&a.name!==S.me?.name?`<button class="sm" data-rp="${esc(a.name)}">비밀번호 초기화</button>${a.role!=='owner'?` <button class="sm red" data-rm="${esc(a.name)}">삭제</button>`:''}`:''}</td></tr>`).join('')}</tbody></table>`;
-    if(op&&op!=='list')m.textContent=op==='add'?'추가했습니다. 이름과 비밀번호를 그분께 알려 주세요.':op==='remove'?'삭제했습니다.':'비밀번호를 바꿨습니다. 새 비밀번호를 그분께 알려 주세요.';
+  try{const r=isDev()?{admins:S.admins||[]}:await rpc('mas_admin_accounts',{p_pin:S.pin,p_op:op||'list',p_name:name||'',p_newpin:pin||''});
+    if(op==='transfer'){await adminLoad(S.pin);renderAdmin()}
+    const owner=!isDev()&&S.me?.role==='owner';$('admAdd').hidden=!owner;$('devCard').hidden=!owner;
+    if(owner){const on=!!r.dev_enabled;$('devSt').innerHTML=on?'<span class="pill ok" style="padding:3px 10px">켜짐</span> <span class="small">개발자가 볼 수 있음</span>':'<span class="pill none" style="padding:3px 10px">꺼짐</span> <span class="small">개발자도 볼 수 없음</span>';$('devTg').textContent=on?'끄기':'켜기';$('devTg').dataset.op=on?'dev_off':'dev_on'}
+    box.innerHTML=`<table><tbody>${(r.admins||[]).map(a=>`<tr><td><b>${esc(a.name)}</b>${a.role==='owner'?' <span class="pill ok" style="padding:2px 8px;font-size:11.5px">총괄</span>':''}${a.name===S.me?.name?' <span class="small">(나)</span>':''}${a.locked?' <span class="pill none" style="padding:2px 8px;font-size:11.5px">잠김</span>':''}</td><td style="text-align:right;white-space:nowrap">${owner&&a.name!==S.me?.name?`<button class="sm" data-tf="${esc(a.name)}">총괄 넘기기</button> <button class="sm" data-rp="${esc(a.name)}">비밀번호 초기화</button>${a.role!=='owner'?` <button class="sm red" data-rm="${esc(a.name)}">삭제</button>`:''}`:''}</td></tr>`).join('')}</tbody></table>`;
+    if(op&&op!=='list')m.textContent=op==='add'?'추가했습니다. 이름과 비밀번호를 그분께 알려 주세요.':op==='remove'?'삭제했습니다.':op==='transfer'?`총괄관리자를 ${name} 님께 넘겼습니다. 이제 이 계정은 일반 관리자입니다.`:op==='dev_on'?'개발자 열람을 켰습니다.':op==='dev_off'?'개발자 열람을 껐습니다. 개발자 링크로 더 이상 볼 수 없습니다.':'비밀번호를 바꿨습니다. 새 비밀번호를 그분께 알려 주세요.';
   }catch(e){m.textContent=e.message}
 }
-$('admList').onclick=e=>{const rp=e.target.closest('[data-rp]'),rm=e.target.closest('[data-rm]');
+$('devTg').onclick=()=>loadAdmins($('devTg').dataset.op);
+$('admList').onclick=e=>{const rp=e.target.closest('[data-rp]'),rm=e.target.closest('[data-rm]'),tf=e.target.closest('[data-tf]');
+  if(tf){if(tf.dataset.arm){loadAdmins('transfer',tf.dataset.tf)}else{tf.dataset.arm=1;tf.textContent='넘기면 나는 일반 관리자가 됩니다 · 한 번 더';tf.classList.add('red')}}
   if(rm){if(rm.dataset.arm){loadAdmins('remove',rm.dataset.rm)}else{rm.dataset.arm=1;rm.textContent='한 번 더 누르면 삭제'}}
   if(rp){const td=rp.parentNode;td.innerHTML=`<span style="display:inline-flex;gap:6px"><input class="ed" type="password" inputmode="numeric" placeholder="새 비밀번호 6자리+" style="width:150px"><button class="sm pri">저장</button></span>`;const i=td.querySelector('input');i.focus();td.querySelector('button').onclick=()=>loadAdmins('reset',rp.dataset.rp,i.value.trim())}};
 $('admAddGo').onclick=()=>{loadAdmins('add',$('admName').value.trim(),$('admPin').value.trim()).then(()=>{if(/추가/.test($('admMsg').textContent)){$('admName').value='';$('admPin').value=''}})};
@@ -797,13 +812,14 @@ if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)$('ins
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 
 // 화면에 돌아오면 자동 새로고침
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;if(S.role==='vendor'&&!$('vend').hidden)$('vRefresh').click();if(S.role==='admin'&&!$('adm').hidden)$('aRefresh').click()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;if(S.role==='vendor'&&!$('vend').hidden)$('vRefresh').click();if((S.role==='admin'||S.role==='dev')&&!$('adm').hidden)$('aRefresh').click()});
 
 // ---------- 시작 ----------
 async function boot(){
   $('boot').hidden=false;$('boot').innerHTML='불러오는 중…';
   try{
     if(S.role==='vendor'&&S.vendor&&S.pin){try{await vendorLoad(S.vendor,S.pin);logOpen('vendor',S.vendor,S.pin);startVendor();return}catch(e){if(e.net)throw e}}
+    if(S.role==='dev'&&ls.get('devkey')){try{await adminLoad('');startAdmin();return}catch(e){if(e.net)throw e;S.role=null;ls.set('role',null);ls.set('devkey',null);show('login');setLg(null);loadNames();$('roleMsg')&&($('roleMsg').textContent=e.message);return}}
     if(S.role==='admin'&&S.pin){try{await adminLoad(S.pin);logOpen('admin','',S.pin);startAdmin();return}catch(e){if(e.net)throw e}}
     show('login');setLg(location.hash==='#admin'?'admin':null);loadNames();
   }catch(e){
