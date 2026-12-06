@@ -415,7 +415,7 @@ td .pk{font-size:16px;font-weight:700}
 @media(max-width:600px){.card{padding:16px}.oc{width:180px}}
 </style>
 <style id="ro-css">
-body.ro #aTabs [data-v=st],body.ro #aTabs [data-v=new],body.ro #av-st,body.ro #av-new,body.ro #vpCard,body.ro #admCard,body.ro #devCard,body.ro #pinBox{display:none!important}
+body.ro #aTabs [data-v=new],body.ro #av-new,body.ro .danger,body.ro [data-dx],body.ro #xRow,body.ro [data-rs],body.ro #admAdd,body.ro #devCard,body.ro #pinBox{display:none!important}
 .lg .who i.d{background:#5b21b6;color:#fff}
 body.ro .modebar{background:#5b21b6}
 </style>
@@ -620,7 +620,7 @@ $('vRefresh').onclick=async()=>{try{await vendorLoad(S.vendor,S.pin);renderVendo
 // ---------- 관리자 ----------
 const isDev=()=>S.role==='dev';
 async function adminLoad(p){const r=isDev()?await rpc('mas_dev_data',{p_key:ls.get('devkey')||''}):await rpc('mas_admin_data',{p_pin:p});S.admins=r.admins||null;S.orders=r.orders||[];S.vendors=r.vendors||[];S.me=r.me||{};S.confirms={};for(const c of r.confirms||[])S.confirms[c.order_id+'|'+c.vendor]=c;if(!S.sel||!S.orders.find(o=>o.id===S.sel))S.sel=S.orders[0]?.id||null}
-function startAdmin(){show('adm');document.body.classList.toggle('ro',isDev());$('who').textContent=isDev()?'개발자 · 로그인 기록 보기':'관리자 · '+(S.me?.name||'군지대대');renderAdmin();if(isDev())aTab('set');else if(S.atab==='set')aTab('st')}
+function startAdmin(){show('adm');document.body.classList.toggle('ro',isDev());$('who').textContent=isDev()?'개발자 · 읽기 전용':'관리자 · '+(S.me?.name||'군지대대');if(S.atab!=='set'&&S.atab!=='st')S.atab='st';aTab(isDev()&&S.atab==='new'?'st':S.atab);renderAdmin()}
 const vendorsOf=o=>[...new Set((o?.items||[]).map(i=>i.vendor).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ko'));
 const conf=(o,v)=>S.confirms[o.id+'|'+v];
 function renderAdmin(){
