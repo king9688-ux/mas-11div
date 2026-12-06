@@ -296,6 +296,8 @@ tr.unc td{background:var(--warn-bg)}
 <label class="small" style="display:flex;align-items:center;gap:6px;margin:4px 0 8px;font-weight:600"><input type="checkbox" id="lgFail" style="width:auto;min-height:0"> 실패·차단만 보기</label>
 <div id="lgSum" class="small" style="margin-bottom:6px"></div>
 <div id="lgList" class="loglist"></div>
+<div id="lgClearBox" class="lgclear" hidden><span class="small">기록을 모두 지우고 새로 시작합니다. 되돌릴 수 없습니다.</span><button class="sm red" id="lgClear">기록 전체 삭제</button></div>
+<div id="lgClearMsg" class="msg"></div>
 </div>
 
 <div class="card" id="vpCard"><h2>업체 비밀번호 관리</h2>
@@ -543,6 +545,7 @@ body.ro #devBar{display:block!important}body.ro #vAct,body.ro .redo{display:none
 .admadd{margin-top:16px;padding:16px;border-radius:16px;background:var(--soft);display:flex;flex-direction:column;gap:10px}.admadd b{font-size:15px;font-weight:800}
 .admgrid{display:grid;grid-template-columns:1fr 1fr auto;gap:8px}.admgrid input{background:var(--card)}
 @media(max-width:600px){.admgrid{grid-template-columns:1fr}}
+.lgclear{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}.lgclear button{min-height:38px}
 [data-home]{cursor:pointer}.mark{height:40px;width:auto;flex:none;display:block;filter:drop-shadow(0 4px 8px rgba(0,59,142,.25))}.brand[data-home]:hover h1{color:var(--blue)}
 </style>
 <div id="instSheet" class="isheet" hidden><div class="isbox" role="dialog" aria-modal="true" aria-labelledby="isTitle">
@@ -813,11 +816,17 @@ async function loadAdmins(op,name,pin){
   const box=$('admList'),m=$('admMsg');m.textContent='';
   try{const r=isDev()?{admins:S.admins||[]}:await rpc('mas_admin_accounts',{p_pin:S.pin,p_op:op||'list',p_name:name||'',p_newpin:pin||''});
     if(op==='transfer'){await adminLoad(S.pin);renderAdmin()}
-    const owner=!isDev()&&S.me?.role==='owner';$('admAdd').hidden=!owner;
+    const owner=!isDev()&&S.me?.role==='owner';$('admAdd').hidden=!owner;$('lgClearBox').hidden=!owner;
     box.innerHTML=(r.admins||[]).map(a=>{const me=a.name===S.me?.name,can=owner&&!me;return `<div class="adm"><div class="adm-av${a.role==='owner'?' own':''}">${esc([...a.name][0]||'?')}</div><div class="adm-who"><b>${esc(a.name)}</b><span>${a.role==='owner'?'<i class="tag own">총괄</i>':'<i class="tag">관리자</i>'}${me?'<i class="tag me">나</i>':''}${a.locked?'<i class="tag lock">잠김</i>':''}</span></div>${can?`<div class="adm-act"><button class="sm" data-rp="${esc(a.name)}">비밀번호 초기화</button><button class="sm" data-tf="${esc(a.name)}">총괄 넘기기</button>${a.role!=='owner'?`<button class="sm red" data-rm="${esc(a.name)}">삭제</button>`:''}</div>`:''}</div>`}).join('');
     if(op&&op!=='list')m.textContent=op==='add'?'추가했습니다. 이름과 비밀번호를 그분께 알려 주세요.':op==='remove'?'삭제했습니다.':op==='transfer'?`총괄관리자를 ${name} 님께 넘겼습니다. 이제 이 계정은 일반 관리자입니다.`:op==='dev_on'?'개발자 열람을 켰습니다.':op==='dev_off'?'개발자 열람을 껐습니다. 개발자 링크로 더 이상 볼 수 없습니다.':'비밀번호를 바꿨습니다. 새 비밀번호를 그분께 알려 주세요.';
   }catch(e){m.textContent=e.message}
 }
+// 접속 기록 전체 삭제 (총괄관리자만)
+$('lgClear').onclick=async()=>{const b=$('lgClear'),m=$('lgClearMsg');
+  if(!b.dataset.arm){b.dataset.arm=1;b.textContent='정말 모두 지웁니다 · 한 번 더';setTimeout(()=>{delete b.dataset.arm;b.textContent='기록 전체 삭제'},6000);return}
+  delete b.dataset.arm;b.disabled=true;m.textContent='지우는 중…';
+  try{const r=await rpc('mas_admin_clear_logs',{p_pin:S.pin});m.textContent=`기록 ${r.deleted}건을 지웠습니다. 새로 기록을 시작합니다.`;loadLogs()}catch(e){m.textContent=e.message}
+  b.disabled=false;b.textContent='기록 전체 삭제'};
 $('admList').onclick=e=>{const rp=e.target.closest('[data-rp]'),rm=e.target.closest('[data-rm]'),tf=e.target.closest('[data-tf]');
   if(tf){if(tf.dataset.arm){loadAdmins('transfer',tf.dataset.tf)}else{tf.dataset.arm=1;tf.textContent='넘기면 나는 일반 관리자가 됩니다 · 한 번 더';tf.classList.add('red')}}
   if(rm){if(rm.dataset.arm){loadAdmins('remove',rm.dataset.rm)}else{rm.dataset.arm=1;rm.textContent='한 번 더 누르면 삭제'}}
