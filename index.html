@@ -82,7 +82,7 @@ tr.r-ok td:first-child{box-shadow:inset 3px 0 0 var(--ok)}tr.r-issue td:first-ch
 <img class="mark" src="mark-11.png" alt="제11기동사단 마크" data-home role="button" tabindex="0" title="처음 화면">
 <div class="brand" data-home role="button" tabindex="0" title="처음 화면"><h1>발주확인 시스템</h1><div class="small">제11기동사단 · 중앙조달 다수공급자계약</div></div>
 <span class="modebar" id="modebar" hidden><span id="who"></span></span>
-<button class="ghost sm" id="btnOut" hidden>로그아웃</button>
+<button class="sm instb" id="hdInstall" hidden title="앱 설치"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg><span>앱 설치</span></button><button class="ghost sm" id="btnOut" hidden>로그아웃</button>
 </div></header>
 
 <style>
@@ -123,10 +123,8 @@ tr.r-ok td:first-child{box-shadow:inset 3px 0 0 var(--ok)}tr.r-issue td:first-ch
 <div id="lgMsg" class="msg err"></div>
 </div>
 <div class="install" id="installBox">
-<b>휴대폰에 앱으로 설치</b><br>
-안드로이드: 브라우저 메뉴(⋮) → ‘홈 화면에 추가’ 또는 ‘앱 설치’<br>
-아이폰(사파리): 공유 버튼 → ‘홈 화면에 추가’
-<div class="act" style="margin-top:10px"><button id="btnInstall" class="sm" hidden>홈 화면에 설치</button></div>
+<b>휴대폰 홈 화면에 앱으로 설치</b><br>설치하면 주소를 칠 필요 없이 아이콘 한 번으로 열립니다.
+<div class="act" style="margin-top:12px"><button id="btnInstall" class="pri">앱 설치하기</button></div>
 </div>
 </div></section>
 
@@ -509,8 +507,23 @@ body.ro #aTabs [data-v=new],body.ro #av-new,body.ro .danger,body.ro [data-dx],bo
 body.ro .modebar{background:#efe9fb!important;color:#5b21b6!important}
 body.ro #devBar{display:block!important}body.ro #vAct,body.ro .redo{display:none!important}
 #devBar{background:#efe9fb;border-bottom:1px solid #ddd3f5;padding:8px 0}#devBar .wrap{display:flex;gap:8px;align-items:center;flex-wrap:wrap}#devBar b{color:#5b21b6;font-size:13.5px}#devBar select{flex:0 1 220px;min-height:36px;padding:4px 8px}
+.instb{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:999px;background:var(--blue,#2e5bff);border-color:var(--blue,#2e5bff);color:#fff;font-size:13.5px;margin-right:4px}
+@media(max-width:480px){.instb span{font-size:0}.instb span::after{content:'설치';font-size:13.5px}body:has(#modebar:not([hidden])) .instb span{display:none}body:has(#modebar:not([hidden])) .instb{padding:0 9px}}
+.isheet{position:fixed;inset:0;z-index:50;background:rgba(18,21,33,.45);display:flex;align-items:flex-end;justify-content:center}
+.isheet[hidden]{display:none}
+.isbox{background:var(--card);width:100%;max-width:520px;border-radius:24px 24px 0 0;padding:20px 20px calc(24px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(0,0,0,.2)}
+@media(min-width:600px){.isheet{align-items:center}.isbox{border-radius:24px}}
+.ishead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.ishead b{font-size:20px;font-weight:800}
+.isteps{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.isteps li{display:flex;gap:12px;align-items:flex-start;background:var(--soft);border-radius:14px;padding:12px 14px;font-size:15.5px;line-height:1.5}
+.isteps li i{flex:none;width:26px;height:26px;border-radius:13px;background:var(--blue,#2e5bff);color:#fff;font-style:normal;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:14px}
+.isnote{margin:12px 0 0;font-size:13.5px;color:var(--mut)}
+.iswarn{background:var(--warn-bg);color:var(--ink);border-radius:14px;padding:12px 14px;font-size:15px;line-height:1.5;margin-bottom:12px}
 [data-home]{cursor:pointer}.mark{height:40px;width:auto;flex:none;display:block;filter:drop-shadow(0 4px 8px rgba(0,59,142,.25))}.brand[data-home]:hover h1{color:var(--blue)}
 </style>
+<div id="instSheet" class="isheet" hidden><div class="isbox" role="dialog" aria-modal="true" aria-labelledby="isTitle">
+<div class="ishead"><b id="isTitle">앱 설치</b><button class="ghost sm" id="isClose" aria-label="닫기">닫기</button></div>
+<div id="isBody"></div></div></div>
 <footer class="foot small">11사단 중앙조달 다수공급자계약 발주확인 · 업체는 자기 품목만 볼 수 있습니다</footer>
 
 <script>
@@ -901,9 +914,35 @@ $('nSave').onclick=async()=>{
 
 // ---------- 설치 ----------
 let deferred=null;
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('btnInstall').hidden=false});
-$('btnInstall').onclick=async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice;deferred=null;$('btnInstall').hidden=true};
-if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)$('installBox').hidden=true;
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+function instUI(){const on=!standalone();$('installBox').hidden=!on;$('hdInstall').hidden=!on}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;instUI()});
+addEventListener('appinstalled',()=>{deferred=null;instUI();closeSheet();});
+function closeSheet(){$('instSheet').hidden=true}
+$('isClose').onclick=closeSheet;$('instSheet').onclick=e=>{if(e.target.id==='instSheet')closeSheet()};
+addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+const steps=a=>'<ol class="isteps">'+a.map((t,i)=>`<li><i>${i+1}</i><span>${t}</span></li>`).join('')+'</ol>';
+async function doInstall(){
+  if(deferred){deferred.prompt();const r=await deferred.userChoice;deferred=null;if(r.outcome==='accepted'){instUI();return}}
+  const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1),and=/Android/.test(ua),url=location.origin+'/';
+  let h='';
+  if(/KAKAOTALK/i.test(ua)){
+    h=`<div class="iswarn"><b>카카오톡 안에서는 설치가 안 됩니다.</b><br>아래 버튼으로 ${ios?'사파리':'크롬'}에서 연 다음, 다시 [앱 설치]를 누르세요.</div><button class="pri" id="isOpenExt" style="width:100%">${ios?'사파리로':'크롬으로'} 열기</button>`;
+  }else if(/NAVER|Instagram|FBAN|FBAV|Line\//.test(ua)){
+    h=`<div class="iswarn"><b>이 앱 안의 브라우저에서는 설치가 안 됩니다.</b><br>주소를 복사해 ${ios?'사파리':'크롬'}에 붙여 넣어 여세요.</div><button class="pri" id="isCopy" style="width:100%">주소 복사하기</button>`;
+  }else if(ios){
+    h=steps(/CriOS|FxiOS|EdgiOS/.test(ua)?['주소창 오른쪽 <b>공유 버튼</b>(네모에 위쪽 화살표)을 누르세요.','<b>홈 화면에 추가</b>를 고르세요.','오른쪽 위 <b>추가</b>를 누르면 끝입니다.']:['화면 아래쪽 가운데 <b>공유 버튼</b>(네모에 위쪽 화살표)을 누르세요.','목록을 올려 <b>홈 화면에 추가</b>를 누르세요.','오른쪽 위 <b>추가</b>를 누르면 홈 화면에 아이콘이 생깁니다.'])+'<p class="isnote">아이폰은 사파리에서 하는 것이 가장 확실합니다.</p>';
+  }else if(and){
+    h=steps(/SamsungBrowser/.test(ua)?['아래쪽 <b>메뉴(≡)</b>를 누르세요.','<b>현재 페이지 추가</b> → <b>홈 화면</b>을 고르세요.','<b>추가</b>를 누르면 끝입니다.']:['오른쪽 위 <b>점 세 개(⋮)</b> 메뉴를 누르세요.','<b>앱 설치</b> 또는 <b>홈 화면에 추가</b>를 누르세요.','<b>설치</b>를 누르면 홈 화면에 아이콘이 생깁니다.'])+'<p class="isnote">메뉴에 없으면 이미 설치돼 있을 수 있습니다. 홈 화면을 확인해 보세요.</p>';
+  }else{
+    h=steps(['크롬이나 엣지 주소창 오른쪽의 <b>설치 아이콘</b>(모니터에 화살표)을 누르세요.','<b>설치</b>를 누르면 바탕화면과 시작 메뉴에 생깁니다.'])+'<p class="isnote">아이콘이 안 보이면 메뉴(⋮) → <b>저장 및 공유</b> → <b>앱 설치</b> (또는 페이지를 앱으로 설치)를 누르세요.</p>';
+  }
+  $('isBody').innerHTML=h;$('instSheet').hidden=false;
+  const ox=$('isOpenExt');if(ox)ox.onclick=()=>{location.href=ios?'kakaotalk://web/openExternal?url='+encodeURIComponent(url):'intent://'+location.host+'/#Intent;scheme=https;package=com.android.chrome;end'};
+  const cp=$('isCopy');if(cp)cp.onclick=async()=>{try{await navigator.clipboard.writeText(url);cp.textContent='복사했습니다'}catch(e){cp.textContent=url}};
+}
+$('btnInstall').onclick=doInstall;$('hdInstall').onclick=doInstall;
+instUI();
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 
 // 화면에 돌아오면 자동 새로고침
