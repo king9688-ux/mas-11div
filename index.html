@@ -305,9 +305,9 @@ tr.unc td{background:var(--warn-bg)}
 </div>
 
 <div class="card" id="admCard"><h2>관리자 계정</h2>
-<div class="small" style="margin-bottom:10px">관리자마다 이름과 비밀번호를 따로 씁니다. 기록에 누가 했는지 남습니다. 추가·삭제·초기화는 총괄관리자만 할 수 있습니다. 부대에 넘길 때는 부대 담당자를 먼저 추가한 뒤 ‘총괄 넘기기’를 누르세요.</div>
+<div class="small" style="margin-bottom:14px">관리자마다 이름과 비밀번호를 따로 씁니다. 추가·삭제·초기화와 총괄 넘기기는 총괄관리자만 할 수 있습니다.</div>
 <div id="admList"></div>
-<div id="admAdd" hidden><div class="row"><input id="admName" placeholder="새 관리자 이름 (예: 김중사)" autocomplete="off"><input id="admPin" type="password" inputmode="numeric" placeholder="비밀번호 6자리 이상" autocomplete="new-password"><button class="pri" id="admAddGo" style="flex:0 1 100px">추가</button></div></div>
+<div id="admAdd" hidden class="admadd"><b>새 관리자 추가</b><div class="admgrid"><input id="admName" placeholder="이름 (예: 김중사)" autocomplete="off"><input id="admPin" type="password" inputmode="numeric" placeholder="비밀번호 6자리 이상" autocomplete="new-password"><button class="pri" id="admAddGo">추가</button></div></div>
 <div id="admMsg" class="msg"></div>
 </div>
 <details class="card" id="pinBox"><summary>내 비밀번호 바꾸기</summary><div class="in">
@@ -530,6 +530,19 @@ body.ro #devBar{display:block!important}body.ro #vAct,body.ro .redo{display:none
 #kbar .kt span{font-size:13px;color:#3d3700;line-height:1.4}#kbar em{font-style:normal;font-weight:800}
 #kbOpen{flex:none;min-height:42px;padding:0 14px;border-radius:12px;background:#191600;border-color:#191600;color:#fee500;font-weight:800;font-size:14px}
 #kbar .kx{flex:none;min-height:36px;width:36px;padding:0;border:0;background:transparent;color:#3d3700;font-size:18px}
+.adm{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}
+.adm:first-child{border-top:0;padding-top:4px}
+.adm-av{width:42px;height:42px;border-radius:21px;background:var(--soft);color:var(--sub);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px}
+.adm-av.own{background:var(--blue-bg);color:var(--blue)}
+.adm-who{min-width:0;display:flex;flex-direction:column;gap:4px}.adm-who b{font-size:16.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.adm-who span{display:flex;gap:5px;flex-wrap:wrap}
+.tag{font-style:normal;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--soft);color:var(--sub)}
+.tag.own{background:var(--ok);color:#fff}.tag.me{background:var(--blue-bg);color:var(--blue)}.tag.lock{background:var(--red-bg);color:var(--red)}
+.adm-act{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.adm-act button{min-height:36px;font-size:13.5px;padding:0 12px}
+@media(max-width:600px){.adm{grid-template-columns:auto 1fr}.adm-act{grid-column:1/-1;justify-content:flex-start}.adm-act button{flex:1 1 auto}}
+.admadd{margin-top:16px;padding:16px;border-radius:16px;background:var(--soft);display:flex;flex-direction:column;gap:10px}.admadd b{font-size:15px;font-weight:800}
+.admgrid{display:grid;grid-template-columns:1fr 1fr auto;gap:8px}.admgrid input{background:var(--card)}
+@media(max-width:600px){.admgrid{grid-template-columns:1fr}}
 [data-home]{cursor:pointer}.mark{height:40px;width:auto;flex:none;display:block;filter:drop-shadow(0 4px 8px rgba(0,59,142,.25))}.brand[data-home]:hover h1{color:var(--blue)}
 </style>
 <div id="instSheet" class="isheet" hidden><div class="isbox" role="dialog" aria-modal="true" aria-labelledby="isTitle">
@@ -801,7 +814,7 @@ async function loadAdmins(op,name,pin){
   try{const r=isDev()?{admins:S.admins||[]}:await rpc('mas_admin_accounts',{p_pin:S.pin,p_op:op||'list',p_name:name||'',p_newpin:pin||''});
     if(op==='transfer'){await adminLoad(S.pin);renderAdmin()}
     const owner=!isDev()&&S.me?.role==='owner';$('admAdd').hidden=!owner;
-    box.innerHTML=`<table><tbody>${(r.admins||[]).map(a=>`<tr><td><b>${esc(a.name)}</b>${a.role==='owner'?' <span class="pill ok" style="padding:2px 8px;font-size:11.5px">총괄</span>':''}${a.name===S.me?.name?' <span class="small">(나)</span>':''}${a.locked?' <span class="pill none" style="padding:2px 8px;font-size:11.5px">잠김</span>':''}</td><td style="text-align:right;white-space:nowrap">${owner&&a.name!==S.me?.name?`<button class="sm" data-tf="${esc(a.name)}">총괄 넘기기</button> <button class="sm" data-rp="${esc(a.name)}">비밀번호 초기화</button>${a.role!=='owner'?` <button class="sm red" data-rm="${esc(a.name)}">삭제</button>`:''}`:''}</td></tr>`).join('')}</tbody></table>`;
+    box.innerHTML=(r.admins||[]).map(a=>{const me=a.name===S.me?.name,can=owner&&!me;return `<div class="adm"><div class="adm-av${a.role==='owner'?' own':''}">${esc([...a.name][0]||'?')}</div><div class="adm-who"><b>${esc(a.name)}</b><span>${a.role==='owner'?'<i class="tag own">총괄</i>':'<i class="tag">관리자</i>'}${me?'<i class="tag me">나</i>':''}${a.locked?'<i class="tag lock">잠김</i>':''}</span></div>${can?`<div class="adm-act"><button class="sm" data-rp="${esc(a.name)}">비밀번호 초기화</button><button class="sm" data-tf="${esc(a.name)}">총괄 넘기기</button>${a.role!=='owner'?`<button class="sm red" data-rm="${esc(a.name)}">삭제</button>`:''}</div>`:''}</div>`}).join('');
     if(op&&op!=='list')m.textContent=op==='add'?'추가했습니다. 이름과 비밀번호를 그분께 알려 주세요.':op==='remove'?'삭제했습니다.':op==='transfer'?`총괄관리자를 ${name} 님께 넘겼습니다. 이제 이 계정은 일반 관리자입니다.`:op==='dev_on'?'개발자 열람을 켰습니다.':op==='dev_off'?'개발자 열람을 껐습니다. 개발자 링크로 더 이상 볼 수 없습니다.':'비밀번호를 바꿨습니다. 새 비밀번호를 그분께 알려 주세요.';
   }catch(e){m.textContent=e.message}
 }
