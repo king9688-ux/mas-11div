@@ -1,6 +1,6 @@
 // 앱 화면 파일만 저장해 두고, 발주 데이터는 항상 서버에서 새로 받습니다.
-const CACHE = 'mas-11div-v25';
-const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-180.png'];
+const CACHE = 'mas-11div-v26';
+const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-180.png', './mark-11.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, {cache: 'reload'})))).then(() => self.skipWaiting()));
