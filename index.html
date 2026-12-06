@@ -233,6 +233,7 @@ tr.unc td{background:var(--warn-bg)}
 #nPrev table{min-width:760px}#nPrev table td{padding:6px}#nPrev td:first-child .ed{min-width:240px}#nPrev td:nth-child(2) .ed{min-width:120px}
 </style>
 <!-- 업체 화면 -->
+<div id="devBar" hidden><div class="wrap"><b>개발자 보기</b><button class="sm" id="dvAdm">관리자 화면</button><select id="dvSel"></select><button class="sm" id="dvVen">업체 화면</button></div></div>
 <section id="vend" hidden><div class="wrap page">
 <div class="bar1"><div class="small" id="vInfo"></div><button class="sm" id="vRefresh">새로고침</button></div>
 <div class="seg" id="vSeg"></div>
@@ -418,6 +419,8 @@ td .pk{font-size:16px;font-weight:700}
 body.ro #aTabs [data-v=new],body.ro #av-new,body.ro .danger,body.ro [data-dx],body.ro #xRow,body.ro [data-rs],body.ro #admAdd,body.ro #devCard,body.ro #pinBox{display:none!important}
 .lg .who i.d{background:#5b21b6;color:#fff}
 body.ro .modebar{background:#5b21b6}
+body.ro #devBar{display:block!important}body.ro #vAct,body.ro .redo{display:none!important}
+#devBar{background:#efe9fb;border-bottom:1px solid #ddd3f5;padding:8px 0}#devBar .wrap{display:flex;gap:8px;align-items:center;flex-wrap:wrap}#devBar b{color:#5b21b6;font-size:13.5px}#devBar select{flex:0 1 220px;min-height:36px;padding:4px 8px}
 </style>
 <footer class="foot small">11사단 중앙조달 다수공급자계약 발주확인 · 업체는 자기 품목만 볼 수 있습니다</footer>
 
@@ -576,8 +579,8 @@ const moreCard=n=>n?`<button class="oc more" data-more="1">${S.showOld?'지난 �
 const catTag=o=>`<span class="catlabel ${o.kind==='monthly'?'m':''}">${o.kind==='monthly'?'월 정산':'납품지시서'}</span>`;
 
 // ---------- 업체 ----------
-async function vendorLoad(v,p){const r=await rpc('mas_vendor_data',{p_vendor:v,p_pin:p});S.orders=r.orders||[];if(!S.sel||!S.orders.find(o=>o.id===S.sel)){const pend=S.orders.find(o=>!o.confirm);S.sel=(pend||S.orders[0])?.id||null}}
-function startVendor(){show('vend');$('who').textContent='납품업체 · '+S.vendor;renderVendor()}
+async function vendorLoad(v,p){const r=S.role==='dev'?await devVendorData(v):await rpc('mas_vendor_data',{p_vendor:v,p_pin:p});S.orders=r.orders||[];if(!S.sel||!S.orders.find(o=>o.id===S.sel)){const pend=S.orders.find(o=>!o.confirm);S.sel=(pend||S.orders[0])?.id||null}}
+function startVendor(){show('vend');document.body.classList.toggle('ro',isDev());$('who').textContent=(isDev()?'개발자 · 업체 화면 · ':'납품업체 · ')+S.vendor;renderVendor()}
 function renderVendor(){
   const vPend=o=>!o.confirm,list=catList(vPend);
   const todo=S.orders.filter(vPend).length;
@@ -619,8 +622,13 @@ $('vRefresh').onclick=async()=>{try{await vendorLoad(S.vendor,S.pin);renderVendo
 
 // ---------- 관리자 ----------
 const isDev=()=>S.role==='dev';
+async function devVendorData(v){const r=await rpc('mas_dev_data',{p_key:ls.get('devkey')||''});const cf={};for(const c of r.confirms||[])cf[c.order_id+'|'+c.vendor]=c;
+  return {orders:(r.orders||[]).filter(o=>(o.items||[]).some(i=>i.vendor===v)).map(o=>{const c=cf[o.id+'|'+v];return {...o,items:o.items.filter(i=>i.vendor===v),extras:(o.extras||[]).filter(e=>e.vendor===v),confirm:c?{status:c.status,memo:c.memo,at:c.at}:null}})}}
+function devBarFill(){const vs=[...new Set(S.orders.flatMap(o=>(o.items||[]).map(i=>i.vendor)).filter(Boolean).concat((S.vendors||[]).map(x=>x.name)))].sort((a,b)=>a.localeCompare(b,'ko'));const cur=$('dvSel').value||S.vendor||'';$('dvSel').innerHTML=vs.map(v=>`<option${v===cur?' selected':''}>${esc(v)}</option>`).join('')}
+$('dvVen').onclick=async()=>{const v=$('dvSel').value;if(!v)return;try{S.vendor=v;S.sel=null;S.showOld=false;await vendorLoad(v,'');startVendor()}catch(e){alert(e.message)}};
+$('dvAdm').onclick=async()=>{try{S.sel=null;await adminLoad('');startAdmin()}catch(e){alert(e.message)}};
 async function adminLoad(p){const r=isDev()?await rpc('mas_dev_data',{p_key:ls.get('devkey')||''}):await rpc('mas_admin_data',{p_pin:p});S.admins=r.admins||null;S.orders=r.orders||[];S.vendors=r.vendors||[];S.me=r.me||{};S.confirms={};for(const c of r.confirms||[])S.confirms[c.order_id+'|'+c.vendor]=c;if(!S.sel||!S.orders.find(o=>o.id===S.sel))S.sel=S.orders[0]?.id||null}
-function startAdmin(){show('adm');document.body.classList.toggle('ro',isDev());$('who').textContent=isDev()?'개발자 · 읽기 전용':'관리자 · '+(S.me?.name||'군지대대');if(S.atab!=='set'&&S.atab!=='st')S.atab='st';aTab(isDev()&&S.atab==='new'?'st':S.atab);renderAdmin()}
+function startAdmin(){show('adm');document.body.classList.toggle('ro',isDev());$('who').textContent=isDev()?'개발자 · 읽기 전용':'관리자 · '+(S.me?.name||'군지대대');if(S.atab!=='set'&&S.atab!=='st')S.atab='st';aTab(isDev()&&S.atab==='new'?'st':S.atab);renderAdmin();if(isDev())devBarFill()}
 const vendorsOf=o=>[...new Set((o?.items||[]).map(i=>i.vendor).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ko'));
 const conf=(o,v)=>S.confirms[o.id+'|'+v];
 function renderAdmin(){
@@ -812,7 +820,7 @@ if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)$('ins
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 
 // 화면에 돌아오면 자동 새로고침
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;if(S.role==='vendor'&&!$('vend').hidden)$('vRefresh').click();if((S.role==='admin'||S.role==='dev')&&!$('adm').hidden)$('aRefresh').click()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;if((S.role==='vendor'||S.role==='dev')&&!$('vend').hidden)$('vRefresh').click();if((S.role==='admin'||S.role==='dev')&&!$('adm').hidden)$('aRefresh').click()});
 
 // ---------- 시작 ----------
 async function boot(){
