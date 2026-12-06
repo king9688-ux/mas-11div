@@ -280,6 +280,10 @@ tr.unc td{background:var(--warn-bg)}
 <div class="act"><button id="nClear" style="flex:0 1 110px">비우기</button><button class="pri" id="nSave">저장하고 업체에 공개</button></div>
 </div></div>
 <div class="av" id="av-set" hidden>
+<div class="card"><h2>엑셀로 내려받기</h2>
+<div class="small" style="margin-bottom:10px">발주 목록, 품목별 업체 확인 결과, 접속 기록을 엑셀 파일 하나로 받습니다. 기간을 비우면 전체를 받습니다.</div>
+<div class="row" style="margin-bottom:0;flex-wrap:wrap"><input type="date" id="xFrom" aria-label="시작일" style="flex:1 1 140px"><input type="date" id="xTo" aria-label="종료일" style="flex:1 1 140px"><button class="pri" id="xDown" style="flex:1 1 160px">엑셀 내려받기</button></div>
+<div id="xMsg" class="msg"></div></div>
 <div class="card"><div class="sec-h"><h2>접속·작업 기록</h2><button class="sm" id="lgRefresh">새로고침</button></div>
 <div class="small" style="margin-bottom:10px">로그인, 앱 접속, 비밀번호 틀림·잠김, 업체 확인·이의, 발주 등록·수정·삭제, 비밀번호 초기화가 남습니다. 1년이 지난 기록은 자동으로 지워집니다.</div>
 <div class="row" style="margin-top:0">
@@ -903,6 +907,28 @@ if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWor
 
 // 화면에 돌아오면 자동 새로고침
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;if((S.role==='vendor'||S.role==='dev')&&!$('vend').hidden)$('vRefresh').click();if((S.role==='admin'||S.role==='dev')&&!$('adm').hidden)$('aRefresh').click()});
+
+
+// ---------- 엑셀 내려받기 ----------
+$('xDown').onclick=async()=>{const m=$('xMsg'),f=$('xFrom').value,t=$('xTo').value;m.textContent='만드는 중…';
+  try{await loadXLSX();
+    const os=S.orders.filter(o=>(!f||o.date>=f)&&(!t||o.date<=t)).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
+    if(!os.length){m.textContent='그 기간에 발주가 없습니다.';return}
+    const stx=c=>!c?'미확인':c.status==='ok'?'확인완료':'이의있음',tm=x=>{if(!x)return'';const d=new Date(x),z=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`};
+    const kind=o=>o.kind==='monthly'?'월 정산':'납품지시서';
+    const sum=os.map(o=>{const vs=vendorsOf(o),c=v=>conf(o,v);return {'날짜':o.date,'구분':kind(o),'제목':o.title,'납기':o.due||'','품목 수':o.items.length,'업체 수':vs.length,'확인완료':vs.filter(v=>c(v)?.status==='ok').length,'이의있음':vs.filter(v=>c(v)?.status==='issue').length,'미확인':vs.filter(v=>!c(v)).length}});
+    const items=os.flatMap(o=>o.items.map(i=>{const c=conf(o,i.vendor),m=o.kind==='monthly';return {'날짜':o.date,'구분':kind(o),'제목':o.title,'품목':i.name,'납품업체':i.vendor,'포장수량':i.pkg??'','수량':m?'':(i.qty??''),'단위':m?'':(i.unit||''),'1차':m?(i.q1??''):'','2차':m?(i.q2??''):'','출납번호':i.code||'','확인상태':stx(c),'업체 메모':c?.memo&&c.memo!=='사전 확인분'?c.memo:'','확인 시각':tm(c?.at)}}));
+    const extras=os.flatMap(o=>(o.extras||[]).map(e=>({'날짜':o.date,'제목':o.title,'업체':e.vendor,'추가 요청':e.text})));
+    const wb=XLSX.utils.book_new(),add=(rows,name,w)=>{const ws=XLSX.utils.json_to_sheet(rows.length?rows:[{'내용':'없음'}]);ws['!cols']=w.map(x=>({wch:x}));XLSX.utils.book_append_sheet(wb,ws,name)};
+    add(sum,'발주 목록',[11,10,28,10,8,8,8,8,8]);
+    add(items,'품목별 확인',[11,10,24,30,16,9,9,6,7,7,10,9,24,20]);
+    add(extras,'추가 요청',[11,24,16,40]);
+    try{const r=await rpc(isDev()?'mas_dev_logs':'mas_admin_logs',{...(isDev()?{p_key:ls.get('devkey')||''}:{p_pin:S.pin}),p_type:'',p_actor:'',p_date:null,p_limit:1000});
+      const lg=(r.logs||[]).filter(l=>{const d=new Date(l.at).toLocaleDateString('sv-SE');return (!f||d>=f)&&(!t||d<=t)}).map(l=>({'시각':tm(l.at),'구분':l.actor_type==='admin'?'관리자':'업체','이름':l.actor,'내용':l.action,'결과':l.ok?'성공':'실패','상세':l.detail||'','기기':device(l.ua),'IP':l.ip||''}));
+      add(lg,'접속 기록',[20,8,16,18,6,30,18,16])}catch(e){}
+    const nm=`11사단 발주확인 ${f||os[0].date}~${t||os[os.length-1].date}.xlsx`;
+    XLSX.writeFile(wb,nm);m.textContent=`받았습니다: ${nm} (발주 ${os.length}건, 품목 ${items.length}줄)`;
+  }catch(e){m.textContent='만들지 못했습니다: '+e.message}};
 
 // ---------- 시작 ----------
 async function boot(){
