@@ -79,8 +79,8 @@ tr.r-ok td:first-child{box-shadow:inset 3px 0 0 var(--ok)}tr.r-issue td:first-ch
 @media(max-width:480px){.brand .small{display:none}}
 </style>
 <header class="appbar"><div class="wrap">
-<div class="logo">11</div>
-<div class="brand"><h1>발주확인 시스템</h1><div class="small">제11기동사단 · 중앙조달 다수공급자계약</div></div>
+<div class="logo" data-home role="button" tabindex="0" title="처음 화면">11</div>
+<div class="brand" data-home role="button" tabindex="0" title="처음 화면"><h1>발주확인 시스템</h1><div class="small">제11기동사단 · 중앙조달 다수공급자계약</div></div>
 <span class="modebar" id="modebar" hidden><span id="who"></span></span>
 <button class="ghost sm" id="btnOut" hidden>로그아웃</button>
 </div></header>
@@ -509,6 +509,7 @@ body.ro #aTabs [data-v=new],body.ro #av-new,body.ro .danger,body.ro [data-dx],bo
 body.ro .modebar{background:#efe9fb!important;color:#5b21b6!important}
 body.ro #devBar{display:block!important}body.ro #vAct,body.ro .redo{display:none!important}
 #devBar{background:#efe9fb;border-bottom:1px solid #ddd3f5;padding:8px 0}#devBar .wrap{display:flex;gap:8px;align-items:center;flex-wrap:wrap}#devBar b{color:#5b21b6;font-size:13.5px}#devBar select{flex:0 1 220px;min-height:36px;padding:4px 8px}
+[data-home]{cursor:pointer}.brand[data-home]:hover h1{color:var(--blue)}
 </style>
 <footer class="foot small">11사단 중앙조달 다수공급자계약 발주확인 · 업체는 자기 품목만 볼 수 있습니다</footer>
 
@@ -930,6 +931,15 @@ $('xDown').onclick=async()=>{const m=$('xMsg'),f=$('xFrom').value,t=$('xTo').val
     XLSX.writeFile(wb,nm);m.textContent=`받았습니다: ${nm} (발주 ${os.length}건, 품목 ${items.length}줄)`;
   }catch(e){m.textContent='만들지 못했습니다: '+e.message}};
 
+
+// 로고·제목을 누르면 처음 화면
+function goHome(){
+  if(!$('login').hidden){setLg(null);scrollTo({top:0});return}
+  S.sel=null;S.cat=null;S.aDate='';S.vDate='';S.aUserSel=null;S.vUserSel=null;S.showOld=false;S.vf=false;
+  if(!$('adm').hidden){aTab('st');$('aRefresh').click()}
+  else if(!$('vend').hidden){$('vRefresh').click()}
+  scrollTo({top:0,behavior:'smooth'})}
+document.querySelectorAll('[data-home]').forEach(el=>{el.onclick=goHome;el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();goHome()}}});
 // ---------- 시작 ----------
 async function boot(){
   $('boot').hidden=false;$('boot').innerHTML='불러오는 중…';
