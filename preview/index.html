@@ -266,7 +266,7 @@ tr.unc td{background:var(--warn-bg)}
 <span id="pDropTxt">사진으로 올리기<br><span class="small">휴대폰으로 찍은 지시서 사진 · 여러 장 가능</span></span></label>
 </div>
 <div id="pBusy" class="busy" hidden><span class="spin"></span><span id="pBusyTxt">사진을 읽는 중… (30초~1분)</span></div>
-<div class="small" style="margin-top:8px">단기성 지시서는 다수공급자·부대조달·부대계약 행을 골라 3 부대조달·4 부대계약은 따로 저장합니다. ‘다수공급자 급식품목’ 표(부식/후식/증식)는 신청 번호(1·2·5·6·7)별로 나눠 저장합니다.</div>
+<div class="small" style="margin-top:8px">단기성 지시서는 다수공급자·부대조달·부대계약 행을 골라 3 부대조달·4 부대계약은 따로 저장합니다. 군지별 배분표(A~D그룹)는 목록 다음에 올리면 NIIN으로 품목에 붙습니다. ‘다수공급자 급식품목’ 표(부식/후식/증식)는 신청 번호(1·2·5·6·7)별로 나눠 저장합니다.</div>
 <div class="step"><i>2</i>내용 확인</div>
 <div class="row">
 <label style="margin:0">종류<select id="nKind"><option value="daily">단기성 일일 납품지시서</option><option value="monthly">단기성 월 납품분 정산(1차·2차)</option><option value="list">장기성·후식·증식 등 (시트 번호별)</option></select></label>
@@ -549,7 +549,7 @@ body.ro #devBar{display:block!important}body.ro #vAct,body.ro .redo{display:none
 .seg.cats{display:flex;flex-wrap:wrap;gap:4px;border-radius:18px}.seg.cats .segb{flex:1 1 auto;min-height:40px;padding:0 12px;font-size:14px}
 .seg.cats .segb.off{opacity:.45}.seg.cats .segb .cntb{font-size:12px;opacity:.7;margin-left:4px}
 table.lt .nm{display:block;font-weight:600}table.lt .sub{display:block;font-size:12px;color:var(--mut);margin-top:2px}table.lt .ct{color:var(--warn)}
-table.lt input.dist{min-width:130px;min-height:38px}table.lt th{white-space:nowrap}table.lt td:nth-child(n+3){white-space:nowrap}
+table.lt input.dist{min-width:130px;min-height:38px}table.lt th{white-space:nowrap}.gdist{display:grid;grid-template-columns:repeat(2,auto);justify-content:end;gap:3px 12px;margin-top:6px;font-size:12.5px;color:var(--sub);white-space:normal}.gdist .gd{white-space:nowrap;text-align:right}.gdist b{font-weight:700;color:var(--ink)}.gdist i{font-style:normal;color:var(--line)}.gdist.bad{color:var(--warn)}.gdist em{font-style:normal;font-weight:700;width:100%;text-align:right}table.lt td:nth-child(n+3){white-space:nowrap}
 .hint{margin-top:12px;padding:10px 14px;border-radius:12px;background:var(--blue-bg);color:var(--ink);font-size:14.5px}
 [data-home]{cursor:pointer}.mark{height:40px;width:auto;flex:none;display:block;filter:drop-shadow(0 4px 8px rgba(0,59,142,.25))}.brand[data-home]:hover h1{color:var(--blue)}
 </style>
@@ -585,10 +585,14 @@ const S={role:ls.get('role'),vendor:ls.get('vendor'),pin:ls.get('pin'),orders:[]
 
 // ---------- 공통 ----------
 function show(view){$('boot').hidden=true;for(const v of['login','vend','adm'])$(v).hidden=v!==view;$('btnOut').hidden=view==='login';const mb=$('modebar');mb.hidden=view==='login';mb.className='modebar '+(view==='adm'?'a':'v')}
+// 군지별 배분 (A~D그룹): 합계가 신청수량과 다르면 주황색
+const distSum=i=>(i.dist||[]).reduce((a,d)=>a+(Number(d.qty)||0),0);
+function distHTML(i){if(!i.dist||!i.dist.length)return'';const bad=distSum(i)!==Number(i.pkg);
+  return `<span class="gdist ${bad?'bad':''}">${i.dist.map(d=>`<span class="gd"><b>${esc(d.name||d.g)}</b> ${fmt(d.qty)}</span>`).join('')}${bad?`<em>합계 ${fmt(distSum(i))} ≠ 신청수량</em>`:''}</span>`}
 // 장기성·후식·증식 등 목록형 발주 표. inp(i)=업체가 적은 유통업체, edit=업체가 고칠 수 있음
 function listTable(o,items,showVendor,stf,inp,edit){
   return `<div class="scroll"><table class="stack lt"><thead><tr><th>품명</th>${showVendor?'<th>업체</th>':''}<th class="r pkh">신청수량(포장)</th><th>단위</th><th>급식일자</th><th>납품일자·시간</th><th>유통업체</th></tr></thead><tbody>${(items||[]).map(i=>{const v=inp?inp(i):'';
-    return `<tr class="${stf?'r-'+stf(i.vendor):''}"><td><span class="nm">${esc(i.name)}</span><span class="sub">${[i.ctype&&i.ctype!=='MAS'?`<b class="ct">${esc(i.ctype)}</b>`:esc(i.ctype||''),i.req,i.nsn?'식별 '+i.nsn:''].filter(Boolean).join(' · ')}</span></td>${showVendor?`<td>${esc(i.vendor)}</td>`:''}<td class="r"><span class="pk num">${fmt(i.pkg)}</span></td><td>${esc(i.unit||'')}</td><td>${esc(i.meal||'-')}</td><td>${esc([i.dlv,i.dtime].filter(Boolean).join(' ')||'-')}</td><td>${edit?`<input class="ed dist" data-k="${esc(i.k||i.req||i.name)}" value="${esc(v)}" placeholder="유통업체 입력">`:(v?esc(v):'<span class="muted">-</span>')}</td></tr>`}).join('')}</tbody></table></div>`;
+    return `<tr class="${stf?'r-'+stf(i.vendor):''}"><td><span class="nm">${esc(i.name)}</span><span class="sub">${[i.ctype&&i.ctype!=='MAS'?`<b class="ct">${esc(i.ctype)}</b>`:esc(i.ctype||''),i.req,i.nsn?'식별 '+i.nsn:''].filter(Boolean).join(' · ')}</span></td>${showVendor?`<td>${esc(i.vendor)}</td>`:''}<td class="r"><span class="pk num">${fmt(i.pkg)}</span>${i.box?`<span class="sub">포장단위 ${fmt(i.box)}</span>`:''}${distHTML(i)}</td><td>${esc(i.unit||'')}</td><td>${esc(i.meal||'-')}</td><td>${esc([i.dlv,i.dtime].filter(Boolean).join(' ')||'-')}</td><td>${edit?`<input class="ed dist" data-k="${esc(i.k||i.req||i.name)}" value="${esc(v)}" placeholder="유통업체 입력">`:(v?esc(v):'<span class="muted">-</span>')}</td></tr>`}).join('')}</tbody></table></div>`;
 }
 function itemTable(o,items,showVendor,stf){
   if(isList(o))return listTable(o,items,showVendor,stf,i=>(conf(o,i.vendor)?.inputs||{})[i.k||i.req||i.name]||'',false);
@@ -857,6 +861,18 @@ $('admAddGo').onclick=()=>{loadAdmins('add',$('admName').value.trim(),$('admPin'
 const norm=s=>String(s??'').replace(/\s+/g,'');
 let xlsxReady=null;
 function loadXLSX(){return xlsxReady||(xlsxReady=new Promise((ok,no)=>{if(window.XLSX)return ok();const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=()=>ok();s.onerror=()=>{xlsxReady=null;no(new Error('엑셀 읽기 도구를 불러오지 못했습니다. 인터넷 연결을 확인하세요.'))};document.head.appendChild(s)}))}
+// 군지별 배분표: 한 줄에 NIIN(37X…)이 가로로 늘어서고, 'A그룹(9군지)' 같은 줄에 소계
+function parseDistRows(rows){
+  const ni=rows.findIndex(r=>r.filter(c=>/^\d{2}X\d{6}$/i.test(norm(c))).length>=1);if(ni<0)return null;
+  const cols=rows[ni].map((c,j)=>/^\d{2}X\d{6}$/i.test(norm(c))?j:-1).filter(j=>j>=0);
+  const lab=r=>norm(r.slice(0,3).join(''));
+  const rowOf=f=>rows.find(r=>f(lab(r)));
+  const vr=rowOf(t=>t.startsWith('업체')),br=rowOf(t=>t.startsWith('단가')||t.includes('포장')),tr=rowOf(t=>t==='계'||t.startsWith('계'));
+  const gr=rows.filter(r=>/^[A-Z]그룹/.test(lab(r)));
+  if(!gr.length)return null;
+  return cols.map(j=>({niin:norm(rows[ni][j]),name:String(rows[ni+1]?.[j]??'').trim(),vendor:vr?String(vr[j]??'').trim():'',box:br?numv(br[j]):0,total:tr?numv(tr[j]):0,
+    groups:gr.map(r=>{const t=String(r.slice(0,3).join('')).trim(),mm=/([A-Z])그룹\s*\(?([^)]*)\)?/.exec(t);return {g:mm?mm[1]:'',name:mm?mm[2].trim():t,qty:numv(r[j])}})}));
+}
 // '다수공급자 급식품목' 표: 머리글에 '물품식별번호'와 '업체명'이 있음. 신청 번호가 분류(시트 번호)
 function parseListRows(rows,sheetName){
   const hi=rows.findIndex(r=>r.some(c=>norm(c).includes('물품식별번호'))&&r.some(c=>norm(c)==='업체명'));
@@ -905,6 +921,7 @@ async function readExcel(file){
     await loadXLSX();
     const wb=XLSX.read(await file.arrayBuffer(),{type:'array'});
     let res=null;
+    for(const n of wb.SheetNames){const d=parseDistRows(XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:''}));if(d&&d.length){await applyDist(d,m);return}}
     let li=[];
     for(const n of wb.SheetNames){const rows=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:''});const l=parseListRows(rows,n);if(l){li=li.concat(l.items);continue}if(!res||!res.items.length)res=parseSheetRows(rows)}
     if(li.length)res={kind:'list',items:li,skipped:0,date:''};
@@ -941,6 +958,20 @@ function fixVendors(items){
   }
   return {fixed,unknown};
 }
+// 군지별 배분표를 목록 품목에 NIIN으로 붙임 (새로 읽은 표가 있으면 거기에, 없으면 이미 올린 발주에)
+const niinOf=x=>String(x||'').replace(/\s/g,'').toUpperCase();
+async function applyDist(rows,m){
+  const key=r=>niinOf(r.niin);const byN={};rows.forEach(r=>{if(key(r))byN[key(r)]=r});
+  const set=it=>{const r=byN[niinOf(it.niin)];if(!r)return false;it.dist=(r.groups||[]).map(g=>({g:g.g,name:g.name||'',qty:Number(g.qty)||0}));if(r.box)it.box=Number(r.box)||it.box;return true};
+  let hit=0,bad=0;
+  if($('nKind').value==='list'&&S.draft.length){S.draft.forEach(it=>{if(set(it)){hit++;if(distSum(it)!==Number(it.pkg))bad++}});renderDraft();
+    m.textContent=`군지별 배분표 ${rows.length}품목 중 ${hit}개를 위 목록에 붙였습니다.${bad?` 합계가 신청수량과 다른 품목 ${bad}개(주황색)를 확인하세요.`:''} 저장하면 업체 화면에 군지별 수량이 보입니다.`;return}
+  const changed=[];
+  for(const o of S.orders.filter(isList)){let c=false;const items=o.items.map(x=>({...x}));items.forEach(it=>{if(set(it)){c=true;hit++;if(distSum(it)!==Number(it.pkg))bad++}});if(c)changed.push({...o,items})}
+  if(!changed.length){m.textContent=`군지별 배분표 ${rows.length}품목을 읽었지만, 같은 NIIN의 품목이 없습니다. 먼저 목록(신청수량) 표를 올리고 저장한 뒤 배분표를 올리세요.`;return}
+  for(const o of changed)if(!await saveOrder(o,m))return;
+  m.textContent=`군지별 배분표를 ${changed.map(o=>o.title).join(', ')}의 품목 ${hit}개에 붙여 저장했습니다.${bad?` 합계가 신청수량과 다른 품목 ${bad}개가 있습니다(주황색).`:''}`;
+}
 async function readPhotos(files){
   const m=$('nMsg');m.textContent='';files=[...files].filter(f=>/^image\//.test(f.type)||/\.(jpe?g|png|webp|heic)$/i.test(f.name)).slice(0,6);
   if(!files.length){m.textContent='사진 파일을 골라 주세요.';return}
@@ -950,6 +981,7 @@ async function readPhotos(files){
     const r=await fetch(FN,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json'},body:JSON.stringify({pin:S.pin,images,vendors:knownVendors().slice(0,400)})});
     const j=await r.json().catch(()=>({}));
     if(!r.ok||j.error)throw new Error(j.error||('서버 오류 '+r.status));
+    if(j.kind==='dist'){await applyDist(j.items,m);$('pDropTxt').innerHTML=`<b>배분표 사진 ${files.length}장</b><br><span class="small">다른 사진으로 바꾸려면 다시 누르세요</span>`;return}
     $('nKind').value=j.kind;if(j.date)$('nDate').value=j.date;
     if(j.kind==='list')j.items.forEach(i=>{i.k=i.req||i.name;i.cat=CATN[String(i.cat)]?String(i.cat):'X'});
     if(j.kind==='daily')j.items.forEach(i=>{i.cat=['3','4'].includes(String(i.cat))?String(i.cat):'S'});
@@ -968,7 +1000,7 @@ function renderDraft(){
   $('mRow').hidden=k==='list';
   if(k==='list'){const inp=(n,key,cls='')=>`<input class="ed ${cls}" data-i="${n}" data-k="${key}" value="${esc(d[n][key]??'')}"${cls?' inputmode="numeric"':''}>`;
     const sel=n=>`<select class="ed" data-i="${n}" data-k="cat">${CATS.filter(([c])=>!c.startsWith('S')).map(([c,l])=>`<option value="${c}" ${String(d[n].cat)===c?'selected':''}>${l}</option>`).join('')}</select>`;
-    $('nPrev').innerHTML=d.length?`<div class="small" style="margin-bottom:6px">읽은 품목 ${d.length}개 (${catSummary(d)}) · 칸을 눌러 바로 고칠 수 있습니다. 분류마다 따로 저장됩니다${unc?` · <b style="color:var(--warn)">확인이 필요한 줄 ${unc}개(주황색)</b>`:''}</div><table><thead><tr><th>분류</th><th>품명</th><th>업체</th><th class="r">신청수량</th><th>단위</th><th>급식일자</th><th>납품일자</th><th>시간</th><th>계약</th><th>조달요구번호</th><th></th></tr></thead><tbody>${d.map((i,n)=>`<tr class="${i.uncertain?'unc':''}"><td>${sel(n)}</td><td>${inp(n,'name')}</td><td>${inp(n,'vendor').replace('<input ','<input list="vendorList" ')}${i.fixNote?`<div class="fixnote">${esc(i.fixNote)}</div>`:''}</td><td>${inp(n,'pkg','n')}</td><td>${inp(n,'unit')}</td><td>${inp(n,'meal')}</td><td>${inp(n,'dlv')}</td><td>${inp(n,'dtime')}</td><td>${inp(n,'ctype')}</td><td>${inp(n,'req')}</td><td><button class="sm" data-rm="${n}">빼기</button></td></tr>`).join('')}</tbody></table>`:'';
+    $('nPrev').innerHTML=d.length?`<div class="small" style="margin-bottom:6px">읽은 품목 ${d.length}개 (${catSummary(d)}) · 칸을 눌러 바로 고칠 수 있습니다. 분류마다 따로 저장됩니다${unc?` · <b style="color:var(--warn)">확인이 필요한 줄 ${unc}개(주황색)</b>`:''}</div><table><thead><tr><th>분류</th><th>품명</th><th>업체</th><th class="r">신청수량</th><th>단위</th><th>급식일자</th><th>납품일자</th><th>시간</th><th>계약</th><th>조달요구번호</th><th>군지별</th><th></th></tr></thead><tbody>${d.map((i,n)=>`<tr class="${i.uncertain?'unc':''}"><td>${sel(n)}</td><td>${inp(n,'name')}</td><td>${inp(n,'vendor').replace('<input ','<input list="vendorList" ')}${i.fixNote?`<div class="fixnote">${esc(i.fixNote)}</div>`:''}</td><td>${inp(n,'pkg','n')}</td><td>${inp(n,'unit')}</td><td>${inp(n,'meal')}</td><td>${inp(n,'dlv')}</td><td>${inp(n,'dtime')}</td><td>${inp(n,'ctype')}</td><td>${inp(n,'req')}</td><td>${distHTML(i)||'<span class="muted">-</span>'}</td><td><button class="sm" data-rm="${n}">빼기</button></td></tr>`).join('')}</tbody></table>`:'';
     $('nPrev').querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{S.draft.splice(+b.dataset.rm,1);renderDraft()});
     $('nPrev').querySelectorAll('.ed').forEach(x=>x.onchange=()=>{const it=S.draft[+x.dataset.i];it[x.dataset.k]=x.classList.contains('n')?numv(x.value):x.value.trim();if(x.dataset.k==='req')it.k=it.req||it.name;it.uncertain=false;delete it.fixNote;x.closest('tr').classList.remove('unc')});
     return}
@@ -1062,11 +1094,11 @@ $('xDown').onclick=async()=>{const m=$('xMsg'),f=$('xFrom').value,t=$('xTo').val
     const stx=c=>!c?'미확인':c.status==='ok'?'확인완료':'이의있음',tm=x=>{if(!x)return'';const d=new Date(x),z=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`};
     const kind=o=>catName(catOf(o));
     const sum=os.map(o=>{const vs=vendorsOf(o),c=v=>conf(o,v);return {'날짜':o.date,'구분':kind(o),'제목':o.title,'납기':o.due||'','품목 수':o.items.length,'업체 수':vs.length,'확인완료':vs.filter(v=>c(v)?.status==='ok').length,'이의있음':vs.filter(v=>c(v)?.status==='issue').length,'미확인':vs.filter(v=>!c(v)).length}});
-    const items=os.flatMap(o=>o.items.map(i=>{const c=conf(o,i.vendor),m=o.kind==='monthly',L=isList(o);return {'날짜':o.date,'구분':kind(o),'제목':o.title,'품목':i.name,'납품업체':i.vendor,'포장수량':i.pkg??'','수량':m||L?'':(i.qty??''),'단위':m?'':(i.unit||''),'1차':m?(i.q1??''):'','2차':m?(i.q2??''):'','출납번호':i.code||'','계약방법':i.ctype||'','조달요구번호':i.req||'','물품식별번호':i.nsn||'','급식일자':i.meal||'','납품일자':i.dlv||'','납품시간':i.dtime||'','유통업체':(c?.inputs||{})[i.k||i.req||i.name]||'','확인상태':stx(c),'업체 메모':c?.memo&&c.memo!=='사전 확인분'?c.memo:'','확인 시각':tm(c?.at)}}));
+    const items=os.flatMap(o=>o.items.map(i=>{const c=conf(o,i.vendor),m=o.kind==='monthly',L=isList(o);return {'날짜':o.date,'구분':kind(o),'제목':o.title,'품목':i.name,'납품업체':i.vendor,'포장수량':i.pkg??'','수량':m||L?'':(i.qty??''),'단위':m?'':(i.unit||''),'1차':m?(i.q1??''):'','2차':m?(i.q2??''):'','출납번호':i.code||'','계약방법':i.ctype||'','조달요구번호':i.req||'','물품식별번호':i.nsn||'','급식일자':i.meal||'','납품일자':i.dlv||'','납품시간':i.dtime||'','유통업체':(c?.inputs||{})[i.k||i.req||i.name]||'','포장단위':i.box||'','군지별 배분':(i.dist||[]).map(d=>`${d.name||d.g} ${d.qty}`).join(' / '),'확인상태':stx(c),'업체 메모':c?.memo&&c.memo!=='사전 확인분'?c.memo:'','확인 시각':tm(c?.at)}}));
     const extras=os.flatMap(o=>(o.extras||[]).map(e=>({'날짜':o.date,'제목':o.title,'업체':e.vendor,'추가 요청':e.text})));
     const wb=XLSX.utils.book_new(),add=(rows,name,w)=>{const ws=XLSX.utils.json_to_sheet(rows.length?rows:[{'내용':'없음'}]);ws['!cols']=w.map(x=>({wch:x}));XLSX.utils.book_append_sheet(wb,ws,name)};
     add(sum,'발주 목록',[11,10,28,10,8,8,8,8,8]);
-    add(items,'품목별 확인',[11,14,24,30,16,9,9,6,7,7,10,8,16,10,8,8,8,14,9,24,20]);
+    add(items,'품목별 확인',[11,14,24,30,16,9,9,6,7,7,10,8,16,10,8,8,8,14,8,40,9,24,20]);
     add(extras,'추가 요청',[11,24,16,40]);
     try{const r=await rpc(isDev()?'t11_dev_logs':'t11_admin_logs',{...(isDev()?{p_key:ls.get('devkey')||''}:{p_pin:S.pin}),p_type:'',p_actor:'',p_date:null,p_limit:1000});
       const lg=(r.logs||[]).filter(l=>{const d=new Date(l.at).toLocaleDateString('sv-SE');return (!f||d>=f)&&(!t||d<=t)}).map(l=>({'시각':tm(l.at),'구분':l.actor_type==='admin'?'관리자':'업체','이름':l.actor,'내용':l.action,'결과':l.ok?'성공':'실패','상세':l.detail||'','기기':device(l.ua),'IP':l.ip||''}));
