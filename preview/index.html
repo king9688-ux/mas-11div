@@ -548,8 +548,9 @@ body.ro #devBar{display:block!important}body.ro #vAct,body.ro .redo{display:none
 .lgclear{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}.lgclear button{min-height:38px}
 .seg.cats{display:flex;flex-wrap:wrap;gap:4px;border-radius:18px}.seg.cats .segb{flex:1 1 auto;min-height:40px;padding:0 12px;font-size:14px}
 .seg.cats .segb.off{opacity:.45}.seg.cats .segb .cntb{font-size:12px;opacity:.7;margin-left:4px}
-table.lt .nm{display:block;font-weight:600}table.lt .sub{display:block;font-size:12px;color:var(--mut);margin-top:2px}table.lt .ct{color:var(--warn)}
-table.lt input.dist{min-width:130px;min-height:38px}table.lt th{white-space:nowrap}.gdist{display:grid;grid-template-columns:repeat(2,auto);justify-content:end;gap:3px 12px;margin-top:6px;font-size:12.5px;color:var(--sub);white-space:normal}.gdist .gd{white-space:nowrap;text-align:right}.gdist b{font-weight:700;color:var(--ink)}.gdist i{font-style:normal;color:var(--line)}.gdist.bad{color:var(--warn)}.gdist em{font-style:normal;font-weight:700;width:100%;text-align:right}table.lt td:nth-child(n+3){white-space:nowrap}
+table.lt .nm{display:block;font-weight:600}table.lt .sub,table.stack .sub{display:block;font-size:12px;color:var(--mut);margin-top:2px;font-weight:400}table.lt .ct{color:var(--warn)}
+table.lt input.dist{min-width:130px;min-height:38px}table.lt th{white-space:nowrap}.gsch{display:flex;flex-wrap:wrap;gap:3px 6px;font-size:12px}.gsch .gd{background:var(--chip,#eef3f8);border-radius:6px;padding:1px 6px;white-space:nowrap}.gsch i{font-style:normal;opacity:.65}.warnx{color:var(--warn)!important}
+.gdist{display:grid;grid-template-columns:repeat(2,auto);justify-content:end;gap:3px 12px;margin-top:6px;font-size:12.5px;color:var(--sub);white-space:normal}.gdist .gd{white-space:nowrap;text-align:right}.gdist b{font-weight:700;color:var(--ink)}.gdist i{font-style:normal;color:var(--line)}.gdist.bad{color:var(--warn)}.gdist em{font-style:normal;font-weight:700;width:100%;text-align:right}table.lt td:nth-child(n+3){white-space:nowrap}
 .hint{margin-top:12px;padding:10px 14px;border-radius:12px;background:var(--blue-bg);color:var(--ink);font-size:14.5px}
 [data-home]{cursor:pointer}.mark{height:40px;width:auto;flex:none;display:block;filter:drop-shadow(0 4px 8px rgba(0,59,142,.25))}.brand[data-home]:hover h1{color:var(--blue)}
 </style>
@@ -587,6 +588,7 @@ const S={role:ls.get('role'),vendor:ls.get('vendor'),pin:ls.get('pin'),orders:[]
 function show(view){$('boot').hidden=true;for(const v of['login','vend','adm'])$(v).hidden=v!==view;$('btnOut').hidden=view==='login';const mb=$('modebar');mb.hidden=view==='login';mb.className='modebar '+(view==='adm'?'a':'v')}
 // 군지별 배분 (A~D그룹): 합계가 신청수량과 다르면 주황색
 const distSum=i=>(i.dist||[]).reduce((a,d)=>a+(Number(d.qty)||0),0);
+const schedSum=i=>Math.round((i.sched||[]).reduce((a,x)=>a+Number(x.qty||0),0)*100)/100;
 function distHTML(i){if(!i.dist||!i.dist.length)return'';const bad=distSum(i)!==Number(i.pkg);
   return `<span class="gdist ${bad?'bad':''}">${i.dist.map(d=>`<span class="gd"><b>${esc(d.name||d.g)}</b> ${fmt(d.qty)}</span>`).join('')}${bad?`<em>합계 ${fmt(distSum(i))} ≠ 신청수량</em>`:''}</span>`}
 // 장기성·후식·증식 등 목록형 발주 표. inp(i)=업체가 적은 유통업체, edit=업체가 고칠 수 있음
@@ -594,10 +596,14 @@ function listTable(o,items,showVendor,stf,inp,edit){
   return `<div class="scroll"><table class="stack lt"><thead><tr><th>품명</th>${showVendor?'<th>업체</th>':''}<th class="r pkh">신청수량(포장)</th><th>단위</th><th>급식일자</th><th>납품일자·시간</th><th>유통업체</th></tr></thead><tbody>${(items||[]).map(i=>{const v=inp?inp(i):'';
     return `<tr class="${stf?'r-'+stf(i.vendor):''}"><td><span class="nm">${esc(i.name)}</span><span class="sub">${[i.ctype&&i.ctype!=='MAS'?`<b class="ct">${esc(i.ctype)}</b>`:esc(i.ctype||''),i.req,i.nsn?'식별 '+i.nsn:''].filter(Boolean).join(' · ')}</span></td>${showVendor?`<td>${esc(i.vendor)}</td>`:''}<td class="r"><span class="pk num">${fmt(i.pkg)}</span>${i.box?`<span class="sub">포장단위 ${fmt(i.box)}</span>`:''}${distHTML(i)}</td><td>${esc(i.unit||'')}</td><td>${esc(i.meal||'-')}</td><td>${esc([i.dlv,i.dtime].filter(Boolean).join(' ')||'-')}</td><td>${edit?`<input class="ed dist" data-k="${esc(i.k||i.req||i.name)}" value="${esc(v)}" placeholder="유통업체 입력">`:(v?esc(v):'<span class="muted">-</span>')}</td></tr>`}).join('')}</tbody></table></div>`;
 }
+const hasSched=items=>(items||[]).some(i=>i.sched&&i.sched.length);
+function schedHTML(i){return (i.sched||[]).length?`<span class="gsch">${i.sched.map(x=>`<span class="gd"><b>${esc(x.dlv)}</b> ${x.meal?`<i>${esc(x.meal)}</i> `:''}${fmt(x.qty)}</span>`).join('')}</span>`:''}
+function subInfo(i){return [i.spec?'규격 '+fmt(i.spec):'',i.maker?'제조 '+i.maker:'',i.niin?'식별 '+i.niin:'',(i.dlv||i.dtime)?'납품 '+[i.dlv,i.dtime].filter(Boolean).join(' '):''].filter(Boolean).map(esc).join(' · ')}
 function itemTable(o,items,showVendor,stf){
   if(isList(o))return listTable(o,items,showVendor,stf,i=>(conf(o,i.vendor)?.inputs||{})[i.k||i.req||i.name]||'',false);
   const m=o.kind==='monthly';
-  return `<div class="scroll"><table class="stack"><thead><tr><th>품목</th>${showVendor?'<th>납품업체</th>':''}${m?'<th class="r pkh">납품수량 계(포장)</th><th class="r">1차</th><th class="r">2차</th>':'<th class="r pkh">포장수량</th><th class="r">수량(계)</th><th>출납번호</th>'}</tr></thead><tbody>${(items||[]).map(i=>`<tr class="${stf?'r-'+stf(i.vendor):''}"><td>${esc(i.name)}</td>${showVendor?`<td>${esc(i.vendor)}</td>`:''}${m?`<td class="r"><span class="pk num">${fmt(i.pkg)}</span></td><td class="r">${fmt(i.q1)}</td><td class="r">${fmt(i.q2)}</td>`:`<td class="r"><span class="pk num">${fmt(i.pkg)}</span></td><td class="r"><span class="muted">${fmt(i.qty)} ${esc(i.unit||'')}</span></td><td>${esc(i.code||'')}</td>`}</tr>`).join('')}</tbody></table></div>`;
+  if(m&&hasSched(items))return `<div class="scroll"><table class="stack"><thead><tr><th>품목</th>${showVendor?'<th>납품업체</th>':''}<th class="r pkh">총계</th><th>납품일자별 수량 (급식일)</th></tr></thead><tbody>${items.map(i=>`<tr class="${stf?'r-'+stf(i.vendor):''}"><td>${esc(i.name)}</td>${showVendor?`<td>${esc(i.vendor)}</td>`:''}<td class="r"><span class="pk num">${fmt(i.pkg)}</span>${schedSum(i)!==Number(i.pkg)?`<span class="sub warnx">일정 합계 ${fmt(schedSum(i))}</span>`:''}</td><td>${schedHTML(i)}</td></tr>`).join('')}</tbody></table></div>`;
+  return `<div class="scroll"><table class="stack"><thead><tr><th>품목</th>${showVendor?'<th>납품업체</th>':''}${m?'<th class="r pkh">납품수량 계(포장)</th><th class="r">1차</th><th class="r">2차</th>':'<th class="r pkh">포장수량</th><th class="r">수량(계)</th><th>출납·조달번호</th>'}</tr></thead><tbody>${(items||[]).map(i=>`<tr class="${stf?'r-'+stf(i.vendor):''}"><td>${esc(i.name)}${!m&&subInfo(i)?`<span class="sub">${subInfo(i)}</span>`:''}</td>${showVendor?`<td>${esc(i.vendor)}</td>`:''}${m?`<td class="r"><span class="pk num">${fmt(i.pkg)}</span></td><td class="r">${fmt(i.q1)}</td><td class="r">${fmt(i.q2)}</td>`:`<td class="r"><span class="pk num">${fmt(i.pkg)}</span></td><td class="r"><span class="muted">${fmt(i.qty)} ${esc(i.unit||'')}</span></td><td>${esc(i.code||'')}</td>`}</tr>`).join('')}</tbody></table></div>`;
 }
 const stamp=c=>!c?'<span class="pill none big">미확인</span>':c.status==='ok'?'<span class="pill ok big">✔ 확인완료</span>':'<span class="pill issue big">! 이의있음</span>';
 
@@ -888,7 +894,51 @@ function parseListRows(rows,sheetName){
     items.push({k:g(r,'req')||name,no:g(r,'no'),ctype:g(r,'ctype'),req:g(r,'req'),vendor,nsn:g(r,'nsn'),niin:g(r,'niin'),name,unit:g(r,'unit'),cat:g(r,'cat')||sheetCat||'X',pkg:numv(r[C.pkg]),meal:g(r,'meal'),dlv:g(r,'dlv'),dtime:g(r,'dtime')})}
   return {kind:'list',items,skipped:0,date:''};
 }
+function parseG1Daily(rows){
+  const hi=rows.findIndex(r=>r.some(c=>norm(c)==='품명')&&r.some(c=>norm(c).startsWith('납품량'))&&r.some(c=>norm(c)==='업체'));
+  if(hi<0)return null;
+  const H=rows[hi].map(norm),col=f=>H.findIndex(f);
+  const C={g:col(h=>h==='구분'),vendor:col(h=>h==='업체'),name:col(h=>h==='품명'),unit:col(h=>h==='단위'),spec:col(h=>h.startsWith('규격')),
+    qty:col(h=>h==='납품량'),pkg:col(h=>h.startsWith('납품량(')),maker:col(h=>h==='제조사'),niin:col(h=>h.includes('물품식별번호'))};
+  const all=rows.flat().map(c=>String(c??''));let date='',tm='';
+  for(const t of all){const m=t.match(/(\d{4})\s*년\s*(\d{1,2})\s*월\s*(\d{1,2})\s*일/);if(m){date=`${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;const h=t.match(/(\d{1,2}:\d{2})/);if(h)tm=h[1];break}}
+  if(date&&!tm){const t=all.find(t=>/^\s*\d{1,2}:\d{2}/.test(t));if(t)tm=t.trim().match(/\d{1,2}:\d{2}/)[0]}
+  const items=[];let g='',v='',dl='',dtm='';
+  for(const r of rows.slice(hi+1)){
+    const gc=String(r[C.g]??'').trim();if(gc)g=gc;
+    const vc=String(r[C.vendor]??'').trim();if(vc)v=vc;
+    const name=String(r[C.name]??'').trim();if(!name||!v)continue;
+    const cat=g.includes('부대계약')?'4':g.includes('부대조달')?'3':'S';
+    const mk=String(r[C.maker]??'').trim(),ni=String(r[C.niin]??'').trim();
+    const dm=ni.match(/(\d{1,2}\/\d{1,2})\s*([\d:~\s-]+)?/);const note=dm&&!/^\d{6,}$/.test(ni);
+    items.push({cat,name,unit:String(r[C.unit]??'').trim(),vendor:v,qty:numv(r[C.qty]),pkg:numv(r[C.pkg]),code:/^MBK/i.test(mk)?mk:'',
+      ...(C.spec>=0&&numv(r[C.spec])?{spec:numv(r[C.spec])}:{}),...(mk&&!/^MBK/i.test(mk)?{maker:mk}:{}),...(/^\d{6,}$/.test(ni)?{niin:ni}:{}),
+      ...(dl&&cat!=='S'?{dlv:dl,dtime:dtm}:tm?{dtime:tm}:{})});
+    if(note){dl=dm[1];dtm=(dm[2]||'').replace(/\s/g,'')}
+  }
+  return {kind:'daily',items,skipped:0,date};
+}
+function parseG1Month(rows){
+  const di=rows.findIndex(r=>r.some(c=>norm(c).includes('납품일자'))),mi=rows.findIndex(r=>r.some(c=>norm(c).includes('급식일자')));
+  if(di<0||mi<0||di===mi)return null;
+  const M=rows[mi],D=rows[di];const ti=M.findIndex(c=>norm(c)==='총계')>=0?M.findIndex(c=>norm(c)==='총계'):D.findIndex(c=>norm(c)==='총계');
+  const cols=[];let cur='';
+  for(let c=1;c<M.length;c++){const d=String(D[c]??'').replace(/\(.*?\)/g,'').replace(/\s+/g,' ').trim();if(d)cur=d;const ml=String(M[c]??'').trim();if(/^\d{1,2}\s*일$/.test(ml))cols.push({c,dlv:cur,meal:ml.replace(/\s/g,'')})}
+  if(!cols.length)return null;
+  const hd=String(rows[mi].find(c=>norm(c).includes('급식일자'))||'');const ym=hd.match(/(\d{2,4})\s*년\s*(\d{1,2})\s*월/);
+  const date=ym?`${ym[1].length===2?'20'+ym[1]:ym[1]}-${ym[2].padStart(2,'0')}-01`:'';
+  const items=[];
+  for(const r of rows.slice(Math.max(di,mi)+1)){
+    const name=String(r[0]??'').trim();if(!name||name.includes('일자'))continue;
+    const vm=name.match(/^\(([^)]+)\)/);const vendor=vm?vm[1]:name.split(')')[0];
+    const sched=cols.map(x=>({dlv:x.dlv,meal:x.meal,qty:numv(r[x.c])})).filter(x=>x.qty);
+    const pkg=ti>=0&&r[ti]!==''?numv(r[ti]):sched.reduce((a,x)=>a+x.qty,0);
+    items.push({name,unit:'',vendor,pkg,q1:0,q2:0,sched});
+  }
+  return items.length?{kind:'monthly',items,skipped:0,date}:null;
+}
 function parseSheetRows(rows){
+  const g1=parseG1Daily(rows)||parseG1Month(rows);if(g1&&g1.items.length)return g1;
   // 머리글 줄 찾기: '품목'과 '납품업체'가 있는 줄
   const hi=rows.findIndex(r=>r.some(c=>norm(c)==='품목')&&r.some(c=>norm(c).includes('납품업체')));
   if(hi<0)return null;
@@ -928,9 +978,10 @@ async function readExcel(file){
     if(!res){m.textContent='‘품목’, ‘납품업체’ 머리글이 있는 표를 찾지 못했습니다. 납품지시서 원본 엑셀인지 확인하세요.';return}
     if(!res.items.length){m.textContent='다수공급자 품목이 없습니다.';return}
     $('nKind').value=res.kind;if(res.date)$('nDate').value=res.date;
+    if(res.kind==='monthly'&&hasSched(res.items))fixVendors(res.items);
     S.draft=res.items;renderDraft();
     $('nDropTxt').innerHTML=`<b>${esc(file.name)}</b><br><span class="small">다른 파일로 바꾸려면 다시 누르세요</span>`;
-    m.textContent=res.kind==='list'?`다수공급자 급식품목 ${res.items.length}개를 읽었습니다 (${catSummary(res.items)}). 아래 내용을 확인하고 저장하세요.`:res.kind==='monthly'?`월 납품분 정산 · 다수공급자 품목 ${res.items.length}개를 읽었습니다${res.skipped?` (그 밖의 계약 ${res.skipped}개 제외)`:''}. 아래 내용을 확인하고 저장하세요.`:`일일 납품지시서 · 품목 ${res.items.length}개를 읽었습니다 (${catSummary(res.items)})${res.skipped?` · 그 밖의 계약 ${res.skipped}개 제외`:''}. 아래 내용을 확인하고 저장하세요.`;
+    m.textContent=res.kind==='list'?`다수공급자 급식품목 ${res.items.length}개를 읽었습니다 (${catSummary(res.items)}). 아래 내용을 확인하고 저장하세요.`:res.kind==='monthly'?`${hasSched(res.items)?'월 납품일정 · ':'월 납품분 정산 · 다수공급자 '}품목 ${res.items.length}개를 읽었습니다${res.skipped?` (그 밖의 계약 ${res.skipped}개 제외)`:''}. 아래 내용을 확인하고 저장하세요.`:`일일 납품지시서 · 품목 ${res.items.length}개를 읽었습니다 (${catSummary(res.items)})${res.skipped?` · 그 밖의 계약 ${res.skipped}개 제외`:''}. 아래 내용을 확인하고 저장하세요.`;
   }catch(e){m.textContent='엑셀을 읽지 못했습니다: '+e.message}
 }
 $('nFile').onchange=e=>{const f=e.target.files[0];if(f)readExcel(f);e.target.value=''};
@@ -947,7 +998,10 @@ function lev(a,b){const m=a.length,n=b.length;let p=Array.from({length:n+1},(_,j
 function knownVendors(){return [...new Set(S.orders.flatMap(o=>(o.items||[]).map(i=>i.vendor)).filter(Boolean))]}
 function fixVendors(items){
   const known=knownVendors();let fixed=0,unknown=0;
+  const nk=x=>String(x||'').replace(/\s/g,'');const past={};for(const o of S.orders||[])for(const i of o.items||[])if(i.name&&i.vendor)past[nk(i.name)]=i.vendor;
   for(const it of items){
+    // 0) 같은 품명이 지난 발주에 있으면 그때의 납품업체 (월 일정표의 괄호 안은 제조사 이름이라 업체와 다를 수 있음)
+    const pv=past[nk(it.name)];if(pv&&pv!==it.vendor){it.fixNote=`지난 발주의 납품업체 ‘${pv}’로 맞춤 (표의 괄호: ${it.vendor||'-'})`;it.vendor=pv;fixed++;continue}
     const v=String(it.vendor||'').trim();if(!v||known.includes(v))continue;
     // 1) 품목명 안에 등록된 업체명이 들어 있으면 그것 (예: '배추김치, 세광식품, …')
     let best=known.filter(k=>String(it.name).includes(k)).sort((a,b)=>b.length-a.length)[0];
@@ -988,7 +1042,7 @@ async function readPhotos(files){
     const fx=fixVendors(j.items);S.draft=j.items;renderDraft();
     $('pDropTxt').innerHTML=`<b>사진 ${files.length}장</b><br><span class="small">다른 사진으로 바꾸려면 다시 누르세요</span>`;
     const unc=j.items.filter(i=>i.uncertain).length;
-    m.textContent=`${j.kind==='list'?'다수공급자 급식품목 ('+catSummary(j.items)+')':j.kind==='monthly'?'월 납품분 정산':'일일 납품지시서 ('+catSummary(j.items)+')'} · 사진에서 품목 ${j.items.length}개를 읽었습니다. 사진을 보고 읽었기 때문에 수량을 원본과 꼭 한 번 대조한 뒤 저장하세요.${fx.fixed?` 업체명 ${fx.fixed}개는 등록된 업체명으로 고쳤습니다.`:''}${fx.unknown?` 처음 보는 업체명 ${fx.unknown}개가 있습니다.`:''}${unc?` 확인이 필요한 줄(주황색)을 꼭 보세요.`:''}`;
+    m.textContent=`${j.kind==='list'?'다수공급자 급식품목 ('+catSummary(j.items)+')':j.kind==='monthly'?(hasSched(j.items)?'월 납품일정':'월 납품분 정산'):'일일 납품지시서 ('+catSummary(j.items)+')'} · 사진에서 품목 ${j.items.length}개를 읽었습니다. 사진을 보고 읽었기 때문에 수량을 원본과 꼭 한 번 대조한 뒤 저장하세요.${fx.fixed?` 업체명 ${fx.fixed}개는 등록된 업체명으로 고쳤습니다.`:''}${fx.unknown?` 처음 보는 업체명 ${fx.unknown}개가 있습니다.`:''}${unc?` 확인이 필요한 줄(주황색)을 꼭 보세요.`:''}`;
   }catch(e){m.textContent='사진을 읽지 못했습니다: '+e.message}
   finally{$('pBusy').hidden=true;$('nSave').disabled=false}
 }
@@ -1005,7 +1059,7 @@ function renderDraft(){
     $('nPrev').querySelectorAll('.ed').forEach(x=>x.onchange=()=>{const it=S.draft[+x.dataset.i];it[x.dataset.k]=x.classList.contains('n')?numv(x.value):x.value.trim();if(x.dataset.k==='req')it.k=it.req||it.name;it.uncertain=false;delete it.fixNote;x.closest('tr').classList.remove('unc')});
     return}
   const inp=(n,key,cls='')=>`<input class="ed ${cls}" data-i="${n}" data-k="${key}" value="${esc(d[n][key]??'')}"${cls?' inputmode="numeric"':''}>`;
-  $('nPrev').innerHTML=d.length?`<div class="small" style="margin-bottom:6px">읽은 품목 ${d.length}개 · 업체 ${new Set(d.map(i=>i.vendor)).size}곳 · 칸을 눌러 바로 고칠 수 있습니다${unc?` · <b style="color:var(--warn)">확인이 필요한 줄 ${unc}개(주황색)</b>`:''}</div><table><thead><tr><th>품목</th><th>업체</th>${k==='monthly'?'<th class="r">계</th><th class="r">1차</th><th class="r">2차</th>':'<th class="r">수량</th><th class="r">포장</th><th>출납번호</th><th>분류</th>'}<th></th></tr></thead><tbody>${d.map((i,n)=>`<tr class="${i.uncertain?'unc':''}"><td>${inp(n,'name')}</td><td>${inp(n,'vendor').replace('<input ','<input list="vendorList" ')}${i.fixNote?`<div class="fixnote">${esc(i.fixNote)}</div>`:''}</td>${k==='monthly'?`<td>${inp(n,'pkg','n')}</td><td>${inp(n,'q1','n')}</td><td>${inp(n,'q2','n')}</td>`:`<td>${inp(n,'qty','n')}</td><td>${inp(n,'pkg','n')}</td><td>${inp(n,'code')}</td><td><select class="ed" data-i="${n}" data-k="cat">${[['S','다수공급자'],['3','부대조달'],['4','부대계약']].map(([c,l])=>`<option value="${c}" ${String(i.cat||'S')===c?'selected':''}>${l}</option>`).join('')}</select></td>`}<td><button class="sm" data-rm="${n}">빼기</button></td></tr>`).join('')}</tbody></table>`:'';
+  $('nPrev').innerHTML=d.length?`<div class="small" style="margin-bottom:6px">읽은 품목 ${d.length}개 · 업체 ${new Set(d.map(i=>i.vendor)).size}곳 · 칸을 눌러 바로 고칠 수 있습니다${unc?` · <b style="color:var(--warn)">확인이 필요한 줄 ${unc}개(주황색)</b>`:''}</div><table><thead><tr><th>품목</th><th>업체</th>${k==='monthly'&&hasSched(d)?'<th class="r">총계</th><th>납품일자별 수량</th>':k==='monthly'?'<th class="r">계</th><th class="r">1차</th><th class="r">2차</th>':'<th class="r">수량</th><th class="r">포장</th><th>출납번호</th><th>분류</th>'}<th></th></tr></thead><tbody>${d.map((i,n)=>`<tr class="${i.uncertain?'unc':''}"><td>${inp(n,'name')}</td><td>${inp(n,'vendor').replace('<input ','<input list="vendorList" ')}${i.fixNote?`<div class="fixnote">${esc(i.fixNote)}</div>`:''}</td>${k==='monthly'&&hasSched(d)?`<td>${inp(n,'pkg','n')}</td><td>${schedHTML(i)}${schedSum(i)!==Number(i.pkg)?`<div class="fixnote">일정 합계 ${fmt(schedSum(i))} ≠ 총계</div>`:''}</td>`:k==='monthly'?`<td>${inp(n,'pkg','n')}</td><td>${inp(n,'q1','n')}</td><td>${inp(n,'q2','n')}</td>`:`<td>${inp(n,'qty','n')}</td><td>${inp(n,'pkg','n')}</td><td>${inp(n,'code')}</td><td><select class="ed" data-i="${n}" data-k="cat">${[['S','다수공급자'],['3','부대조달'],['4','부대계약']].map(([c,l])=>`<option value="${c}" ${String(i.cat||'S')===c?'selected':''}>${l}</option>`).join('')}</select></td>`}<td><button class="sm" data-rm="${n}">빼기</button></td></tr>`).join('')}</tbody></table>`:'';
   $('nPrev').querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{S.draft.splice(+b.dataset.rm,1);renderDraft()});
   $('nPrev').querySelectorAll('.ed').forEach(x=>x.onchange=()=>{const it=S.draft[+x.dataset.i];it[x.dataset.k]=x.classList.contains('n')?numv(x.value):x.value.trim();it.uncertain=false;delete it.fixNote;x.closest('tr').classList.remove('unc');const fn=x.parentNode.querySelector('.fixnote');if(fn)fn.remove()});
 }
@@ -1033,7 +1087,7 @@ $('nSave').onclick=async()=>{
     if(ok){S.sel=S.aUserSel=firstId;S.cat=cats[0];S.aDate='';S.draft=[];$('nTitle').value='';renderDraft();renderAdmin();aTab('st');$('nMsg').textContent=`${cats.map(c=>c==='S'?'단기성 지시서':catName(c)).join(', ')} — ${cats.length}개로 나눠 저장했습니다. 업체 화면에 바로 보입니다.`}
     return}
   const id=(k==='monthly'?'m'+dt.slice(0,7):'d'+dt).replace(/-/g,'');
-  const title=$('nTitle').value.trim()||(k==='monthly'?`${+dt.slice(5,7)}월 납품분 정산`:`${+dt.slice(5,7)}/${+dt.slice(8,10)} 납품지시서`);
+  const title=$('nTitle').value.trim()||(k==='monthly'?`${+dt.slice(5,7)}월 ${hasSched(S.draft)?'납품일정':'납품분 정산'}`:`${+dt.slice(5,7)}/${+dt.slice(8,10)} 납품지시서`);
   const old=S.orders.find(o=>o.id===id);
   if(await saveOrder({id,kind:k,date:dt,title,due:$('nDue').value.trim(),items:S.draft.map(({uncertain,fixNote,...x})=>x),extras:old?.extras||[]},$('nMsg'))){
     S.sel=S.aUserSel=id;S.aDate='';S.draft=[];$('nDropTxt').innerHTML='여기를 눌러 엑셀 파일 선택';$('nTitle').value='';renderDraft();renderAdmin();aTab('st');$('aMsg')&&($('aMsg').textContent='');$('nMsg').textContent=(old?'같은 날짜 발주를 새 내용으로 바꿨습니다. ':'')+'저장했습니다. 업체 화면에 바로 보입니다.'}
@@ -1094,7 +1148,7 @@ $('xDown').onclick=async()=>{const m=$('xMsg'),f=$('xFrom').value,t=$('xTo').val
     const stx=c=>!c?'미확인':c.status==='ok'?'확인완료':'이의있음',tm=x=>{if(!x)return'';const d=new Date(x),z=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`};
     const kind=o=>catName(catOf(o));
     const sum=os.map(o=>{const vs=vendorsOf(o),c=v=>conf(o,v);return {'날짜':o.date,'구분':kind(o),'제목':o.title,'납기':o.due||'','품목 수':o.items.length,'업체 수':vs.length,'확인완료':vs.filter(v=>c(v)?.status==='ok').length,'이의있음':vs.filter(v=>c(v)?.status==='issue').length,'미확인':vs.filter(v=>!c(v)).length}});
-    const items=os.flatMap(o=>o.items.map(i=>{const c=conf(o,i.vendor),m=o.kind==='monthly',L=isList(o);return {'날짜':o.date,'구분':kind(o),'제목':o.title,'품목':i.name,'납품업체':i.vendor,'포장수량':i.pkg??'','수량':m||L?'':(i.qty??''),'단위':m?'':(i.unit||''),'1차':m?(i.q1??''):'','2차':m?(i.q2??''):'','출납번호':i.code||'','계약방법':i.ctype||'','조달요구번호':i.req||'','물품식별번호':i.nsn||'','급식일자':i.meal||'','납품일자':i.dlv||'','납품시간':i.dtime||'','유통업체':(c?.inputs||{})[i.k||i.req||i.name]||'','포장단위':i.box||'','군지별 배분':(i.dist||[]).map(d=>`${d.name||d.g} ${d.qty}`).join(' / '),'확인상태':stx(c),'업체 메모':c?.memo&&c.memo!=='사전 확인분'?c.memo:'','확인 시각':tm(c?.at)}}));
+    const items=os.flatMap(o=>o.items.map(i=>{const c=conf(o,i.vendor),m=o.kind==='monthly',L=isList(o);return {'날짜':o.date,'구분':kind(o),'제목':o.title,'품목':i.name,'납품업체':i.vendor,'포장수량':i.pkg??'','수량':m||L?'':(i.qty??''),'단위':m?'':(i.unit||''),'1차':m?(i.q1??''):'','2차':m?(i.q2??''):'','출납번호':i.code||'','계약방법':i.ctype||'','조달요구번호':i.req||'','물품식별번호':i.nsn||i.niin||'','급식일자':i.meal||'','납품일자':i.dlv||'','납품시간':i.dtime||'','유통업체':(c?.inputs||{})[i.k||i.req||i.name]||'','포장단위':i.box||'','군지별 배분':(i.dist||[]).map(d=>`${d.name||d.g} ${d.qty}`).join(' / '),'규격':i.spec||'','제조사':i.maker||'','납품일정':(i.sched||[]).map(x=>`${x.dlv}(${x.meal}) ${x.qty}`).join(' / '),'확인상태':stx(c),'업체 메모':c?.memo&&c.memo!=='사전 확인분'?c.memo:'','확인 시각':tm(c?.at)}}));
     const extras=os.flatMap(o=>(o.extras||[]).map(e=>({'날짜':o.date,'제목':o.title,'업체':e.vendor,'추가 요청':e.text})));
     const wb=XLSX.utils.book_new(),add=(rows,name,w)=>{const ws=XLSX.utils.json_to_sheet(rows.length?rows:[{'내용':'없음'}]);ws['!cols']=w.map(x=>({wch:x}));XLSX.utils.book_append_sheet(wb,ws,name)};
     add(sum,'발주 목록',[11,10,28,10,8,8,8,8,8]);
